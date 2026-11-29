@@ -46,7 +46,7 @@ namespace Bruno
 
         auto d3dTextureFormat = D3DFunctions::GetDX12Format(m_format);
         
-        // 2. Describir la memoria de la textura
+        // Describir la memoria de la textura
         D3D12_RESOURCE_DESC depthDesc = {};
         depthDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
         depthDesc.Width = m_width;
@@ -66,7 +66,7 @@ namespace Bruno
         D3D12_HEAP_PROPERTIES heapProps = {};
         heapProps.Type = D3D12_HEAP_TYPE_DEFAULT; // VRAM ultra rápida
 
-        // 3. Crear el recurso en VRAM
+        // Crear el recurso en VRAM
         if (FAILED(nativeDevice->CreateCommittedResource(
             &heapProps,
             D3D12_HEAP_FLAG_NONE,
@@ -80,7 +80,7 @@ namespace Bruno
 
         SetCurrentState(ResourceState::DepthWrite);
         
-        // 4. Crear la vista (Descriptor) que conecta el Heap con la Textura
+        // Crear la vista (Descriptor) que conecta el Heap con la Textura
         D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = {};
         dsvDesc.Format = d3dTextureFormat;
         dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;

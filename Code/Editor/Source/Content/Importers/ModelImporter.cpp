@@ -267,7 +267,9 @@ namespace Bruno
 		{
 			materialContentItem.AlbedoTint = Math::Vector4(color.r, color.g, color.b, color.a);
 		}
-
+		
+		//materialContentItem.AlbedoTint = Math::Vector4(1, 1, 1, 1);
+		
 		float metallic = 0.0f;
 		if (aiMaterial->Get(AI_MATKEY_METALLIC_FACTOR, metallic) == AI_SUCCESS)
 		{

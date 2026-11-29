@@ -11,8 +11,7 @@ namespace Bruno
     public:
         ShaderCompiler();
         ~ShaderCompiler() = default;
-
-        // C++17: Evitamos copias innecesarias usando std::wstring_view
+        
         [[nodiscard]] Microsoft::WRL::ComPtr<IDxcBlob> CompileFromFile(
             std::wstring_view filePath,
             std::wstring_view entryPoint,
@@ -23,5 +22,4 @@ namespace Bruno
         Microsoft::WRL::ComPtr<IDxcCompiler3> m_compiler;
         Microsoft::WRL::ComPtr<IDxcIncludeHandler> m_includeHandler;
     };
-
 }

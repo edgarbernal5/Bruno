@@ -88,7 +88,7 @@ namespace Bruno
 		m_viewport.minDepth = D3D12_MIN_DEPTH;
 		m_viewport.maxDepth = D3D12_MAX_DEPTH;
 		
-		m_scissorRect = { 0, 0, 100, 100 };
+		m_scissorRect = Math::Rectangle { 0, 0, 100, 100 };
 		m_device = Graphics::GetDevice();
 		
 		SurfaceWindowParameters parameters;
@@ -181,8 +181,8 @@ namespace Bruno
 			context.SetViewport(m_viewport);
 			context.SetScissorRect(m_scissorRect);
 			
-			//m_sceneRenderer->RenderForward(&context, m_sceneDocument->GetCamera(), frameIndex, cascadeData, cullingData);
-			m_sceneRenderer->RenderDeferred(&context, m_sceneDocument->GetCamera(), frameIndex, backBuffer, cascadeData, cullingData);
+			m_sceneRenderer->RenderForward(&context, m_sceneDocument->GetCamera(), frameIndex, cascadeData, cullingData);
+			//m_sceneRenderer->RenderDeferred(&context, m_sceneDocument->GetCamera(), frameIndex, backBuffer, cascadeData, cullingData);
 			
 			context.TransitionResource(backBuffer, ResourceState::RenderTarget);
 			context.TransitionResource(depthBuffer, ResourceState::DepthWrite);
@@ -265,7 +265,7 @@ namespace Bruno
 			}
 			m_viewport.height = formSize.Height;
 			m_viewport.width = formSize.Width;
-			m_scissorRect = { 0, 0, static_cast<LONG>(formSize.Width), static_cast<LONG>(formSize.Height) };
+			m_scissorRect = Math::Rectangle { 0, 0, static_cast<LONG>(formSize.Width), static_cast<LONG>(formSize.Height) };
 			
 			m_sceneRenderer->Resize(formSize.Width, formSize.Height);
 			m_sceneDocument->GetCamera().SetViewport(Math::Viewport(0.0f, 0.0f, static_cast<float>(formSize.Width), static_cast<float>(formSize.Height)));
@@ -286,7 +286,7 @@ namespace Bruno
 			m_isResizing = true;
 			m_viewport.height = args.NewSize.Height;
 			m_viewport.width = args.NewSize.Width;
-			m_scissorRect = { 0, 0, static_cast<LONG>(args.NewSize.Width), static_cast<LONG>(args.NewSize.Height) };
+			m_scissorRect = Math::Rectangle { 0, 0, static_cast<LONG>(args.NewSize.Width), static_cast<LONG>(args.NewSize.Height) };
 			m_surface->Resize(args.NewSize.Width, args.NewSize.Height);
 			m_sceneRenderer->Resize(args.NewSize.Width, args.NewSize.Height);
 			m_sceneDocument->GetCamera().SetViewport(Math::Viewport(0.0f, 0.0f, static_cast<float>(args.NewSize.Width), static_cast<float>(args.NewSize.Height)));

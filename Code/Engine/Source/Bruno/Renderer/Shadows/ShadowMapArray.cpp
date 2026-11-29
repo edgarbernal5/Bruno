@@ -16,7 +16,7 @@ namespace Bruno
         auto nativeDevice = device->GetNativeDevice();
 
         // ==========================================
-        // 1. CREACIÓN DEL RECURSO (R32_TYPELESS)
+        // CREACIÓN DEL RECURSO (R32_TYPELESS)
         // ==========================================
         D3D12_RESOURCE_DESC texDesc = {};
         texDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
@@ -47,7 +47,7 @@ namespace Bruno
         m_resource->SetName(L"Cascaded_Shadow_Map_Array");
             
         // ==========================================
-        // 2. CREAR LOS 4 DSVs (Uno para cada Cascada)
+        // CREAR LOS 4 DSVs (Uno para cada Cascada)
         // ==========================================
         m_dsvAllocations.resize(numCascades);
         
@@ -66,7 +66,7 @@ namespace Bruno
         }
 
         // ==========================================
-        // 3. CREAR 1 SRV (Que abarca todo el Array)
+        // CREAR 1 SRV (Que abarca todo el Array)
         // ==========================================
         D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
         srvDesc.Format = DXGI_FORMAT_R32_FLOAT; // Lente de Lectura para usar en el Deferred Shader

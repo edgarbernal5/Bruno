@@ -20,9 +20,9 @@ namespace Bruno
             return;
         }
         
-        // 1. Cargar la imagen desde disco
+        // Cargar la imagen desde disco
         DirectX::ScratchImage image;
-        HRESULT hr = 0;//DirectX::LoadFromWICFile(filePath.c_str(), DirectX::WIC_FLAGS_NONE, nullptr, image);
+        HRESULT hr = 0;
         
         if (filePath.extension() == ".dds")
         {
@@ -41,7 +41,7 @@ namespace Bruno
         m_format = D3DFunctions::GetFromDX12Format(metadata.format);
         m_mipMapLevels = 1;
         
-        // 2. Crear el recurso en Default Heap (VRAM pura)
+        // Crear el recurso en Default Heap (VRAM pura)
         D3D12_RESOURCE_DESC texDesc = {};
         texDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
         texDesc.Width = metadata.width;
@@ -66,17 +66,16 @@ namespace Bruno
         ));
         SetCurrentState(ResourceState::RenderTarget);
         
-        // 3. Subir los datos asíncronamente usando nuestro motor DMA
+        // Subir los datos asíncronamente usando nuestro motor DMA
         D3D12_SUBRESOURCE_DATA subresourceData{};
         subresourceData.pData = image.GetPixels();
         subresourceData.RowPitch = image.GetImages()->rowPitch;
         subresourceData.SlicePitch = image.GetImages()->slicePitch;
 
-        // ¡Una sola línea para toda la complejidad de subida!
         uploadContext.UploadTexture(m_resource.Get(), subresourceData);
 
-        // 4. Crear el SRV (Shader Resource View)
-        m_srvAllocation = srvAllocator.Allocate(1); // O simplemente Allocate() según tu definición
+        // Crear el SRV (Shader Resource View)
+        m_srvAllocation = srvAllocator.Allocate(1);
     
         D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {};
         srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;

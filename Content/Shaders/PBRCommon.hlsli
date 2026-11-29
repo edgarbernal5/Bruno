@@ -70,7 +70,7 @@ float3 CalculatePBRIllumination(
     float  denominator = 4.0f * NdotV * NdotL;
     float3 specular    = numerator / max(denominator, 0.0000001f);
 
-    // Conservación de energía: los metales puros absorben la componente difusa[cite: 6]
+    // Conservación de energía: los metales puros absorben la componente difusa
     float3 kS = F;
     float3 kD = (float3(1.0f, 1.0f, 1.0f) - kS) * (1.0f - metallic);
 

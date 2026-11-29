@@ -69,6 +69,19 @@ namespace Bruno
 			comp.LocalDirection = Math::Vector3(0.0f, -1.0f, 0.0f);
 			comp.LocalDirection.Normalize();
 			
+			//Test
+			/*Entity lightPointEntity = CreateEntity(lightParent, L"Light_1");
+			auto& compPointLight = lightPointEntity.AddComponent<PointLightComponent>();
+			compPointLight.Color = Math::Vector3 { 1.0f, 1.0f, 1.0f };
+			compPointLight.Intensity = 1.0f;
+			compPointLight.Radius = 4.0f;*/
+			
+			//Test
+			Entity lightSpotEntity = CreateEntity(lightParent, L"Light_2");
+			auto& compSpotLight = lightSpotEntity.AddComponent<SpotLightComponent>();
+			compSpotLight.Color = Math::Vector3 { 1.0f, 1.0f, 1.0f };
+			compSpotLight.Intensity = 1.0f;
+			
 			return rootEntity;
 		}
 		

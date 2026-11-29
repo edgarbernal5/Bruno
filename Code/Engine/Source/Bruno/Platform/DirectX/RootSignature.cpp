@@ -100,8 +100,7 @@ namespace Bruno
         param.InitAsShaderResourceView(shaderRegister, registerSpace, D3DFunctions::GetDX12Visibility(visibility));
         m_parameters.push_back(param);
 
-        // Acumulamos el hash (Tags actuales: 1=CBV, 2=SRV Table, 3=Sampler, 4=Constants, 5=Root SRV)
-        HashCombine(m_hash, static_cast<uint32_t>(5));
+        HashCombine(m_hash, static_cast<uint32_t>(5)); // 5 = Root SRV
         HashCombine(m_hash, shaderRegister);
         HashCombine(m_hash, registerSpace);
         HashCombine(m_hash, static_cast<uint32_t>(visibility));

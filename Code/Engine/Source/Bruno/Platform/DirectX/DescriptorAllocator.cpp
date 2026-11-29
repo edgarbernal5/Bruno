@@ -45,7 +45,7 @@ namespace Bruno
 
     DescriptorAllocation DescriptorAllocator::Allocate(uint32_t count) 
     {
-        BT_CORE_TRACE << "DescriptorAllocator::Allocate(" << count << "). Allocated = "<< m_allocatedCount <<". Capacity = " << m_capacity << std::endl;
+        //BT_CORE_TRACE << "DescriptorAllocator::Allocate(" << count << "). Allocated = "<< m_allocatedCount <<". Capacity = " << m_capacity << std::endl;
         
         if (m_allocatedCount + count > m_capacity)
         {

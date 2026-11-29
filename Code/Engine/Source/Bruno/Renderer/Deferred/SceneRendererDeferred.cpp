@@ -486,7 +486,7 @@ namespace Bruno
         camForward.Normalize();
         lightData.CameraForward = camForward;
 
-        lightData.GlobalAmbientColor  = Math::Vector3(0.05f, 0.05f, 0.05f);
+        lightData.GlobalAmbientColor  = Math::Vector3(0.15f, 0.15f, 0.15f);
         lightData.NumCascades         = m_shadowMapArray->GetNumCascades();
         lightData.FilterQuality       = static_cast<uint32_t>(m_shadowProperties->m_filterQuality);
         lightData.ShadowLightSize     = m_shadowProperties->m_ShadowLightSize;
@@ -545,7 +545,6 @@ namespace Bruno
         const Math::Vector3 camPos = camera.GetPosition();
         const float nearSafetyMargin = camera.GetNearPlane() * 2.0f;
 
-        // 1. Recolectar y clasificar Point Lights desde EnTT
         auto pointView = m_scene->GetAllEntitiesWith<TransformComponent, PointLightComponent>();
         for (auto entity : pointView)
         {
@@ -573,8 +572,7 @@ namespace Bruno
                 m_outsidePointLights.push_back(inst);
             }
         }
-
-        // 2. Recolectar y clasificar Spot Lights desde EnTT
+        
         auto spotView = m_scene->GetAllEntitiesWith<TransformComponent, SpotLightComponent>();
         for (auto entity : spotView)
         {
@@ -588,7 +586,10 @@ namespace Bruno
             Math::Vector3 lightDir = transform.WorldTransform.Forward();
             lightDir.Normalize();
 
-            float outerRadius = light.Range * std::tan(light.OuterCutoffAngle);
+            float innerRad = Math::ConvertToRadians(light.InnerCutoffAngle);
+            float outerRad = Math::ConvertToRadians(light.OuterCutoffAngle);
+
+            float outerRadius = light.Range * std::tan(outerRad);
             Math::Matrix scaleMat = Math::Matrix::CreateScale(outerRadius, outerRadius, light.Range);
             Math::Matrix rotTrans = transform.WorldTransform;
             rotTrans.Translation(lightPos);
@@ -600,12 +601,12 @@ namespace Bruno
             inst.Color        = light.Color * light.Intensity;
             inst.LightType    = 1;
             inst.Direction    = lightDir;
-            inst.InnerConeCos = std::cos(light.InnerCutoffAngle);
-            inst.OuterConeCos = std::cos(light.OuterCutoffAngle);
+            inst.InnerConeCos = std::cos(innerRad);
+            inst.OuterConeCos = std::cos(outerRad);
 
-            // Margen conservador basado en el alcance del cono
+            float maxConeExtent = std::sqrt(light.Range * light.Range + outerRadius * outerRadius);
             float distToCam = Math::Vector3::Distance(camPos, lightPos);
-            if (distToCam < (light.Range + nearSafetyMargin))
+            if (distToCam < (maxConeExtent + nearSafetyMargin))
             {
                 m_insideSpotLights.push_back(inst);
             }
@@ -621,7 +622,7 @@ namespace Bruno
             return;
         }
 
-        // 3. Configurar estado común de Luces Locales (Depth Read-Only para Early-Z)
+        // Configurar estado común de Luces Locales (Depth Read-Only para Early-Z)
         graphicsContext->TransitionResource(m_gBuffer->GetDepth(), ResourceState::DepthRead);
         graphicsContext->SetRenderTargets(1, &targetRenderTarget, m_gBuffer->GetDepth());
         graphicsContext->SetRootSignature(m_localLightsRootSig.get());
@@ -659,7 +660,7 @@ namespace Bruno
             Profiler::Get().Stats.TriangleCount += (indexCount / 3) * static_cast<uint32_t>(batch.size());
         };
 
-        // 4. Despachar máximo 4 Draw Calls para TODAS las luces de la escena
+        // Despachar máximo 4 Draw Calls para TODAS las luces de la escena
         dispatchLightBatch(m_outsidePointLights, m_localLightOutsidePSO.get(), m_unitSphereVB.get(), m_unitSphereIB.get(), m_unitSphereIB->GetIndicesCount());
         dispatchLightBatch(m_insidePointLights,  m_localLightInsidePSO.get(),  m_unitSphereVB.get(), m_unitSphereIB.get(), m_unitSphereIB->GetIndicesCount());
         dispatchLightBatch(m_outsideSpotLights,  m_localLightOutsidePSO.get(), m_unitConeVB.get(),   m_unitConeIB.get(),   m_unitConeIB->GetIndicesCount());

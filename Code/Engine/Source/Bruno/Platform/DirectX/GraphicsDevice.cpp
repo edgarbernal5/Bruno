@@ -65,7 +65,7 @@ namespace Bruno
         UINT dxgiFactoryFlags = 0;
 
 #if defined(BT_DEBUG)
-        // Encender la capa de depuración de DX12. ¡Te salvará horas de dolores de cabeza!
+        // Encender la capa de depuración de DX12.
         Microsoft::WRL::ComPtr<ID3D12Debug> debugController;
         if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))))
         {

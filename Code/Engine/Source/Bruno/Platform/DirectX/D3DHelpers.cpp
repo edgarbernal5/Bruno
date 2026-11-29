@@ -54,7 +54,7 @@ namespace Bruno
                     {
                         if (n->ObjectNameW)
                         {
-                            BR_CORE_TRACE<< "   [Liberado]  " << Berta::StringUtils::WideToUTF8(n->ObjectNameW) << "\n";
+                            BR_CORE_TRACE << "   [Liberado]  " << Berta::StringUtils::WideToUTF8(n->ObjectNameW) << "\n";
                         }
                     }
                 }

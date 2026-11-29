@@ -56,14 +56,22 @@ PSInput VSMain(VSInput input)
 
 float4 PSMain(PSInput input) : SV_TARGET
 {
-    float2 ndc      = input.PosScreen.xy / input.PosScreen.w;
+    /*float2 ndc      = input.PosScreen.xy / input.PosScreen.w;
     float2 screenUV = ndc * float2(0.5f, -0.5f) + float2(0.5f, 0.5f);
 
     float4 posData = g_Position.Sample(g_LinearSampler, screenUV);
     if (posData.w == 0.0f)
     {
         discard;
-    }
+    }*/
+
+	int3 pixelCoord = int3(input.PosClip.xy, 0);
+
+	float4 posData = g_Position.Load(pixelCoord);
+	if (posData.w == 0.0f)
+	{
+    	discard;
+	}
 
     float3 worldPos = posData.xyz;
     LightInstanceData light = g_LightInstances[input.InstanceID];
@@ -80,7 +88,7 @@ float4 PSMain(PSInput input) : SV_TARGET
     float attenuation = CalculateDistanceAttenuation(distance, light.Radius);
     if (light.LightType == 1)
     {
-        attenuation *= CalculateSpotAttenuation(L, light.Direction, light.InnerConeCos, light.OuterConeCos);
+        //attenuation *= CalculateSpotAttenuation(L, light.Direction, light.InnerConeCos, light.OuterConeCos);
     }
 
     if (attenuation <= 0.0001f)
@@ -88,8 +96,8 @@ float4 PSMain(PSInput input) : SV_TARGET
         discard;
     }
 
-    float4 albedoMetal = g_AlbedoMetal.Sample(g_LinearSampler, screenUV);
-    float4 normalRough = g_NormalRough.Sample(g_LinearSampler, screenUV);
+    float4 albedoMetal = g_AlbedoMetal.Load(pixelCoord);
+	float4 normalRough = g_NormalRough.Load(pixelCoord);
 
     float3 albedo    = albedoMetal.rgb;
     float  metallic  = albedoMetal.a;

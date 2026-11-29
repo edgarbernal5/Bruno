@@ -38,7 +38,6 @@ namespace Bruno
         [[nodiscard]] ID3D12RootSignature* GetNative() const { return m_rootSignature.Get(); }
         
     private:
-        
         GraphicsDevice& m_device;
         size_t m_hash = 0;
         Microsoft::WRL::ComPtr<ID3D12RootSignature> m_rootSignature;

@@ -327,6 +327,181 @@ namespace Bruno
 					}
 				);
 			}
+			
+			if (entity.HasComponent<PointLightComponent>())
+			{
+				auto pointLightProperty = m_propertyGrid.Append("Point Light");
+				
+				pointLightProperty.EmplaceProperty<Berta::PropertyGridFieldFloat>(
+					"Intensity", 
+					[entity]()
+					{
+						return entity.GetComponent<PointLightComponent>().Intensity;
+					},
+					[entity](const float& val) mutable
+					{
+						auto &pointLightComp = entity.GetComponent<PointLightComponent>();
+						pointLightComp.Intensity = val;
+					}
+				);
+				
+				pointLightProperty.EmplaceProperty<Berta::PropertyGridFieldFloat>(
+					"Radius", 
+					[entity]()
+					{
+						return entity.GetComponent<PointLightComponent>().Radius;
+					},
+					[entity](const float& val) mutable
+					{
+						auto &pointLightComp = entity.GetComponent<PointLightComponent>();
+						pointLightComp.Radius = val;
+					}
+					);
+				
+				pointLightProperty.EmplaceProperty<Berta::PropertyGridFieldFloat>(
+					"Falloff", 
+					[entity]()
+					{
+						return entity.GetComponent<PointLightComponent>().Falloff;
+					},
+					[entity](const float& val) mutable
+					{
+						auto &pointLightComp = entity.GetComponent<PointLightComponent>();
+						pointLightComp.Falloff = val;
+					}
+				);
+				
+				pointLightProperty.EmplaceColor(
+				"Color",
+				[entity]()
+				{
+					auto& color = entity.GetComponent<PointLightComponent>().Color;
+					
+					Berta::OptionalColor opt;
+					opt.r = color.x * 255.0f;
+					opt.g = color.y * 255.0f;
+					opt.b = color.z * 255.0f;
+					return opt;
+				},
+				[entity](const Berta::OptionalColor& val) mutable
+				{
+					auto &pointLightComp = entity.GetComponent<PointLightComponent>();
+					auto &color = pointLightComp.Color;
+					if (val.r.has_value())
+						color.x = val.r.value() / 255.0f;
+					
+					if (val.g.has_value())
+						color.y = val.g.value() / 255.0f;
+					
+					if (val.b.has_value())
+						color.z = val.b.value() / 255.0f;
+					
+				},
+				[](std::optional<Berta::OptionalColor> currentColor) -> std::optional<Berta::OptionalColor>
+				{
+					std::cout << "Opening color picker...." << std::endl;
+					std::cout << "ERROR...." << std::endl;
+
+					return std::nullopt;
+				}, false);
+			}
+			
+			if (entity.HasComponent<SpotLightComponent>())
+			{
+				auto pointLightProperty = m_propertyGrid.Append("Spot Light");
+				
+				pointLightProperty.EmplaceProperty<Berta::PropertyGridFieldFloat>(
+					"Intensity", 
+					[entity]()
+					{
+						return entity.GetComponent<SpotLightComponent>().Intensity;
+					},
+					[entity](const float& val) mutable
+					{
+						auto &pointLightComp = entity.GetComponent<SpotLightComponent>();
+						pointLightComp.Intensity = val;
+					}
+				);
+				
+				pointLightProperty.EmplaceProperty<Berta::PropertyGridFieldFloat>(
+					"Range", 
+					[entity]()
+					{
+						return entity.GetComponent<SpotLightComponent>().Range;
+					},
+					[entity](const float& val) mutable
+					{
+						auto &pointLightComp = entity.GetComponent<SpotLightComponent>();
+						pointLightComp.Range = val;
+					}
+				);
+				
+				pointLightProperty.EmplaceProperty<Berta::PropertyGridFieldFloat>(
+					"Inner Cutoff Angle", 
+					[entity]()
+					{
+						return entity.GetComponent<SpotLightComponent>().InnerCutoffAngle;
+					},
+					[entity](const float& val) mutable
+					{
+						auto &spotLightComp = entity.GetComponent<SpotLightComponent>();
+						spotLightComp.InnerCutoffAngle = val;
+					}
+				);
+				
+				pointLightProperty.EmplaceProperty<Berta::PropertyGridFieldFloat>(
+					"Outer Cutoff Angle", 
+					[entity]()
+					{
+						return entity.GetComponent<SpotLightComponent>().OuterCutoffAngle;
+					},
+					[entity](const float& val) mutable
+					{
+						auto &spotLightComp = entity.GetComponent<SpotLightComponent>();
+						spotLightComp.OuterCutoffAngle = val;
+					}
+				);
+				
+				pointLightProperty.EmplaceColor(
+				"Color",
+				[entity]()
+				{
+					auto& color = entity.GetComponent<SpotLightComponent>().Color;
+					
+					Berta::OptionalColor opt;
+					opt.r = color.x * 255.0f;
+					opt.g = color.y * 255.0f;
+					opt.b = color.z * 255.0f;
+					return opt;
+				},
+				[entity](const Berta::OptionalColor& val) mutable
+				{
+					auto &spotLightComp = entity.GetComponent<SpotLightComponent>();
+					auto &color = spotLightComp.Color;
+					if (val.r.has_value())
+					{
+						color.x = val.r.value() / 255.0f;
+					}
+					
+					if (val.g.has_value())
+					{
+						color.y = val.g.value() / 255.0f;
+					}
+					
+					if (val.b.has_value())
+					{
+						color.z = val.b.value() / 255.0f;
+					}
+					
+				},
+				[](std::optional<Berta::OptionalColor> currentColor) -> std::optional<Berta::OptionalColor>
+				{
+					std::cout << "Opening color picker...." << std::endl;
+					std::cout << "ERROR...." << std::endl;
+
+					return std::nullopt;
+				}, false);
+			}
 		});
 		
 		m_propertyGrid.GetEvents().PropertyChanged.Connect([this](const Berta::ArgPropertyGrid& args)

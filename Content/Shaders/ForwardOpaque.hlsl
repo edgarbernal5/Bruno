@@ -146,10 +146,10 @@ float4 PSMain(PixelInput input) : SV_TARGET
 
     float3 F0 = lerp(float3(0.04f, 0.04f, 0.04f), albedo.rgb, metallic);
 
-    // 1. Luz Ambiental
+    // Luz Ambiental
     float3 finalColor = g_AmbientColor * albedo.rgb * (1.0f - metallic);
 
-    // 2. Iluminación Direccional (Sol + CSM)
+    // Iluminación Direccional (Sol + CSM)
     float3 sunDir = normalize(-g_Sun.Direction);
     float  viewZ  = dot(input.PositionWorld - g_CameraPosition, g_CameraForward);
 
@@ -176,8 +176,54 @@ float4 PSMain(PixelInput input) : SV_TARGET
         cascadeIndex
     );
 
-    float3 sunRadiance = g_Sun.Color * g_Sun.Intensity * shadowFactor;
+    float3 sunRadiance = g_Sun.Color * g_Sun.Intensity; //* shadowFactor;
+	//finalColor.rgb = albedo;
     finalColor += CalculatePBRIllumination(F0, albedo.rgb, metallic, roughness, N, V, sunDir, sunRadiance);
+
+	// LUCES PUNTUALES
+    for (uint i = 0; i < g_ActivePointLightCount; ++i)
+    {
+        float3 lightVec = g_PointLights[i].Position - input.PositionWorld;
+        float distance = length(lightVec);
+        
+        if(distance < g_PointLights[i].Radius)
+        {
+            float3 lightDir = lightVec / distance;
+            
+            // Atenuación PBR físicamente correcta (Inversa del Cuadrado con caída suave)
+            float distRatio = distance / g_PointLights[i].Radius;
+            float attenuation = pow(saturate(1.0f - pow(distRatio, 4.0f)), 2.0f) / (distance * distance + 1.0f);
+            
+            float3 pointRadiance = g_PointLights[i].Color * g_PointLights[i].Intensity * attenuation;
+            finalColor += CalculatePBRIllumination(F0, albedo.rgb, metallic, roughness, N, V, lightDir, pointRadiance);
+        }
+    }
+
+ 	// LUCES SPOT
+    for (uint j = 0; j < g_ActiveSpotLightCount; ++j)
+    {
+        float3 lightVec = g_SpotLights[j].Position - input.PositionWorld;
+        float distance = length(lightVec);
+    
+        if (distance < g_SpotLights[j].Radius)
+        {
+            float3 lightDir = lightVec / distance;
+        
+            // Atenuación PBR de Distancia
+            float distRatio = distance / g_SpotLights[j].Radius;
+            float distanceAttenuation = pow(saturate(1.0f - pow(distRatio, 4.0f)), 2.0f) / (distance * distance + 1.0f);
+        
+            // Atenuación Angular (Cono)
+            float theta = dot(-lightDir, normalize(g_SpotLights[j].Direction));
+            float epsilon = g_SpotLights[j].InnerConeCos - g_SpotLights[j].OuterConeCos;
+            float spotAttenuation = saturate((theta - g_SpotLights[j].OuterConeCos) / epsilon);
+            spotAttenuation *= spotAttenuation; // Suavizado smoothstep
+        
+            float3 spotRadiance = g_SpotLights[j].Color * g_SpotLights[j].Intensity * (distanceAttenuation * spotAttenuation);
+			//finalColor.rgb += spotRadiance;
+            finalColor += CalculatePBRIllumination(F0, albedo.rgb, metallic, roughness, N, V, lightDir, spotRadiance);
+        }
+    }
 
     #if DEBUG_SHOW_CASCADES
         float3 cascadeColors[4] = {

@@ -79,7 +79,7 @@ namespace Bruno
     	lightData.CameraForward = camForward;
     	
 		// 1. Luz Ambiental Fuerte para forzar visibilidad
-		lightData.GlobalAmbientColor = Math::Vector3(0.05f, 0.05f, 0.05f); 
+		lightData.GlobalAmbientColor = Math::Vector3(0.15f, 0.15f, 0.15f); 
     	lightData.NumCascades = m_shadowMapArray->GetNumCascades(); // ej. 4
     	lightData.FilterQuality = static_cast<uint32_t>(m_shadowProperties->m_filterQuality);
     	lightData.ShadowLightSize = m_shadowProperties->m_ShadowLightSize;
@@ -110,7 +110,68 @@ namespace Bruno
 			break;
 		}
 		lightData.ActivePointLightCount = 0;
+    	auto pointView = m_scene->GetAllEntitiesWith<TransformComponent, PointLightComponent>();
+    	for (auto entity : pointView)
+    	{
+    		if (lightData.ActivePointLightCount >= 8)
+    		{
+    			break;
+    		}
+    		
+    		const auto& [transform, light] = pointView.get<TransformComponent, PointLightComponent>(entity);
+    		if (light.Intensity <= 0.0f || light.Radius <= 0.0f)
+    		{
+    			continue;
+    		}
+
+    		Math::Vector3 lightPos = transform.WorldTransform.Translation();
+    		
+    		auto& inst = lightData.PointLights[lightData.ActivePointLightCount];
+    		
+    		inst.Position     = lightPos;
+    		inst.Radius       = light.Radius;
+    		inst.Color        = light.Color;
+    		inst.Intensity    = light.Intensity;
+
+    		lightData.ActivePointLightCount++;
+    	}
+    	
 		lightData.ActiveSpotLightCount = 0;
+    	auto spotView = m_scene->GetAllEntitiesWith<TransformComponent, SpotLightComponent>();
+    	for (auto entity : spotView)
+    	{
+    		if (lightData.ActiveSpotLightCount >= 8)
+    		{
+    			break;
+    		}
+    		
+    		const auto& [transform, light] = spotView.get<TransformComponent, SpotLightComponent>(entity);
+    		if (light.Intensity <= 0.0f || light.Range <= 0.0f)
+    		{
+    			continue;
+    		}
+
+    		Math::Vector3 lightPos = transform.WorldTransform.Translation();
+    		Math::Vector3 lightDir = transform.WorldTransform.Forward();
+    		lightDir.Normalize();
+
+    		float outerRadius = light.Range * std::tan(light.OuterCutoffAngle);
+    		Math::Matrix scaleMat = Math::Matrix::CreateScale(outerRadius, outerRadius, light.Range);
+    		Math::Matrix rotTrans = transform.WorldTransform;
+    		rotTrans.Translation(lightPos);
+
+    		auto& inst = lightData.SpotLights[lightData.ActiveSpotLightCount];
+    		//inst.World        = (scaleMat * rotTrans).Transpose();
+    		inst.Position     = lightPos;
+    		inst.Radius       = light.Range;
+    		inst.Color        = light.Color;
+    		inst.Intensity    = 1.0f;
+    		inst.Direction    = lightDir;
+    		inst.InnerConeCos = std::cos(Math::ConvertToRadians(light.InnerCutoffAngle));
+    		inst.OuterConeCos = std::cos(Math::ConvertToRadians(light.OuterCutoffAngle));
+    		
+    		lightData.ActiveSpotLightCount++;
+    	}
     	for (uint32_t i = 0; i < lightData.NumCascades; ++i)
     	{
     		//lightData.CascadeTexelBias.x[i] = cascades[i].TexelDepthBias;
@@ -127,7 +188,6 @@ namespace Bruno
 		graphicsContext->SetDescriptorTable(4, device->GetSRVDescriptorAllocator());
 		
     	// Bindear la textura Array de sombras y el Sampler de comparación
-    	// Tendrás que exponer en tu Root Signature el t2 y el s1, o manejarlo vía descriptores dinámicos.
     	graphicsContext->SetDescriptorTable(5, m_shadowMapArray->GetSVRAllocation());
     	
 		for (auto entt : visibleEntities)

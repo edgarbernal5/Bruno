@@ -10,8 +10,6 @@ namespace Bruno
     public:
         UploadContext(GraphicsDevice& device);
         
-        // --- MÉTODOS DE SUBIDA AAA ---
-        
         // Subir un buffer genérico (Vertex, Index, etc)
         void UploadBuffer(ID3D12Resource* destBuffer, const void* data, size_t size);
         

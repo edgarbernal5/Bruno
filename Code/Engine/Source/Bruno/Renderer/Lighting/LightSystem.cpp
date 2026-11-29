@@ -12,7 +12,7 @@ namespace Bruno
 
         for (auto entity : view)
         {
-            auto [transform, light] = view.get<TransformComponent, DirectionalLightComponent>(entity);
+            const auto& [transform, light] = view.get<TransformComponent, DirectionalLightComponent>(entity);
 
             // Si tu TransformComponent tiene un flag de "IsDirty", puedes optimizar
             // y recalcular esto SOLO si el transform de la luz se movió este frame.

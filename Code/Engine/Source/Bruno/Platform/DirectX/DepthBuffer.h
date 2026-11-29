@@ -23,9 +23,6 @@ namespace Bruno
 
         // Devuelve un handle ligero asignado desde un pool global en la inicialización
         [[nodiscard]] const DescriptorAllocation& GetDSVAllocation() const { return m_dsvHandle; }
-    
-        // Si necesitas leerlo en un shader (SSAO, Shadows)
-        //[[nodiscard]] D3D12_CPU_DESCRIPTOR_HANDLE GetSRV() const { return m_srvHandle.CPU; }
         
     private:
         void CreateResourceAndDescriptor();
