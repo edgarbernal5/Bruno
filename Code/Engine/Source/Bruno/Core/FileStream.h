@@ -20,7 +20,7 @@ namespace Bruno
 	{
 	public:
 		FileStream(const std::wstring& filename, FileAccess fileAccess);
-		~FileStream();
+		~FileStream() override;
 
 		void Close() override;
 

@@ -11,7 +11,7 @@ namespace Bruno
 		MemoryStream();
 		MemoryStream(Buffer& buffer);
 		MemoryStream(uint32_t capacity);
-		~MemoryStream();
+		~MemoryStream() override;
 
 		Buffer& GetBuffer() { return m_buffer; }
 

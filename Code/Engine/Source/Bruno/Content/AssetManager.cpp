@@ -3,5 +3,10 @@
 
 namespace Bruno
 {
-	BR_RTTI_DEFINITIONS(AbstractAssetManager);
+	BR_RTTI_DEFINITIONS(AbstractAssetManager)
+
+	bool AbstractAssetManager::IsMemoryAsset(const AssetHandle& handle)
+	{
+		return (m_memoryAssets.find(handle) != m_memoryAssets.end());
+	}
 }

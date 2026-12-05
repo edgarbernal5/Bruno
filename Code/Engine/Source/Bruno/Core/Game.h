@@ -24,10 +24,10 @@ namespace Bruno
 		Game(const ApplicationParameters& parameters);
 		virtual ~Game();
 
-		inline GraphicsDevice* GetDevice() { return m_device.get(); }
-		static Game* GetInstance() { return (Game*)g_instance; }
-		inline ShaderCache& GetShaderCache() { return m_shaderCache; }
-		inline AbstractAssetManager* GetAssetManager() { return m_assetManager.get(); }
+		GraphicsDevice* GetDevice() { return m_device.get(); }
+		static Game* GetInstance() { return static_cast<Game*>(g_instance); }
+		ShaderCache& GetShaderCache() { return m_shaderCache; }
+		AbstractAssetManager* GetAssetManager() const { return m_assetManager.get(); }
 		virtual void OnTick();
 
 		friend class WindowsGameWindow;

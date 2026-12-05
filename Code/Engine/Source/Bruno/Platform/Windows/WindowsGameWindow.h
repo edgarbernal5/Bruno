@@ -18,7 +18,7 @@ namespace Bruno
 
 	public:
 		WindowsGameWindow(const WindowParameters& parameters, Game* game);
-		virtual ~WindowsGameWindow();
+		~WindowsGameWindow() override;
 
 		virtual WindowHandle GetHandle() override;
 		virtual void Initialize() override;

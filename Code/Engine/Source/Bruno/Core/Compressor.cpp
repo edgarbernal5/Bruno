@@ -16,8 +16,10 @@ namespace Bruno
 
 	Compressor::~Compressor()
 	{
-		if (m_buffer) {
+		if (m_buffer)
+		{
 			delete[] m_buffer;
+			
 			m_buffer = nullptr;
 			m_maxDescriptors = 0;
 			m_length = 0;
@@ -41,10 +43,11 @@ namespace Bruno
 			uint8_t* newBuffer = new uint8_t[newCapacity];
 
 			if (m_length > 0)
+			{
 				memcpy(newBuffer, m_buffer, m_length);
-
-			if (m_buffer)
-				delete[] m_buffer;
+			}
+			
+			delete[] m_buffer;
 
 			m_buffer = newBuffer;
 			m_maxDescriptors = newCapacity;
@@ -75,7 +78,6 @@ namespace Bruno
 	Decompressor::Decompressor(MemoryStream* outputStream) :
 		m_outputStream(outputStream)
 	{
-		
 	}
 
 	void Decompressor::Decompress(Stream* inputStream, int compressedLength, int decompressedLength)

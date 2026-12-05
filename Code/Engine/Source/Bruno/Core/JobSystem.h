@@ -10,9 +10,14 @@
 
 namespace Bruno
 {
-    struct JobDispatchGroup
-    {
-        std::atomic<uint32_t> pendingJobs{ 0 };
+    enum class JobPriority {
+        High, // Tareas críticas del frame (Culling, Físicas)
+        Low   // Tareas de fondo asíncronas (Decodificación de Texturas, I/O)
+    };
+
+    // Alineación de Caché para evitar False Sharing
+    struct alignas(64) JobDispatchGroup {
+        std::atomic<uint32_t> pendingJobs{ 0 }; //
     };
     
     class JobSystem
@@ -22,7 +27,7 @@ namespace Bruno
         void Shutdown();
         
         // Añadir una tarea individual
-        void Execute(std::function<void()> job, JobDispatchGroup* group = nullptr);
+        void Execute(std::function<void()> job, JobDispatchGroup* group = nullptr, JobPriority priority = JobPriority::High);
 
         // Dispatch Masivo (Data-Oriented Map-Reduce)
         // Divide una tarea grande (ej: 10,000 entidades) en "Chunks" para distribuirla en múltiples hilos
@@ -38,10 +43,12 @@ namespace Bruno
         }
     private:
         // Función interna para extraer un job de forma segura y rápida
-        bool TryPop(std::function<void()>& outJob);
+        bool TryPopHighPriorityOnly(std::function<void()>& outJob);
         
         std::vector<std::thread> m_workers;
-        std::queue<std::function<void()>> m_jobQueue;
+        
+        std::queue<std::function<void()>> m_highPriorityQueue;
+        std::queue<std::function<void()>> m_lowPriorityQueue;
         
         std::mutex m_queueMutex;
         std::condition_variable m_condition;

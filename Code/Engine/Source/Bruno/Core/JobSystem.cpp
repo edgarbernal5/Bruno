@@ -25,20 +25,36 @@ namespace Bruno
                         std::unique_lock<std::mutex> lock(m_queueMutex);
                         m_condition.wait(lock, [this]
                         { 
-                            return m_stop.load(std::memory_order_acquire) || !m_jobQueue.empty(); 
+                            return m_stop.load(std::memory_order_acquire) || 
+                                       !m_highPriorityQueue.empty() || 
+                                       !m_lowPriorityQueue.empty();
                         });
 
-                        if (m_stop.load(std::memory_order_acquire) && m_jobQueue.empty())
+                        if (m_stop.load(std::memory_order_acquire) && 
+                                m_highPriorityQueue.empty() && 
+                                m_lowPriorityQueue.empty())
                         {
                             return;
                         }
                         
-                        job = std::move(m_jobQueue.front());
-                        m_jobQueue.pop();
+                        // PREFERENCIA ESTRICTA: Siempre vaciar alta prioridad primero
+                        if (!m_highPriorityQueue.empty())
+                        {
+                            job = std::move(m_highPriorityQueue.front());
+                            m_highPriorityQueue.pop();
+                        }
+                        else if (!m_lowPriorityQueue.empty())
+                        {
+                            job = std::move(m_lowPriorityQueue.front());
+                            m_lowPriorityQueue.pop();
+                        }
                     }
                     
                     // Ejecutar fuera del lock
-                    job();
+                    if (job)
+                    {
+                        job();
+                    }
                 }
             });
         }
@@ -57,7 +73,7 @@ namespace Bruno
         }
     }
 
-    void JobSystem::Execute(std::function<void()> job, JobDispatchGroup* group)
+    void JobSystem::Execute(std::function<void()> job, JobDispatchGroup* group, JobPriority priority)
     {
         if (group)
         {
@@ -66,18 +82,24 @@ namespace Bruno
 
         {
             std::scoped_lock lock(m_queueMutex);
-            if (group) {
-                m_jobQueue.emplace([job = std::move(job), group]()
+            auto jobWrapper = [job = std::move(job), group]()
+            {
+                job();
+                if (group)
                 {
-                    job();
-                    // Release semánticamente asegura que la memoria se publique al terminar
                     group->pendingJobs.fetch_sub(1, std::memory_order_release);
-                });
+                }
+            };
+            
+            if (priority == JobPriority::High)
+            {
+                m_highPriorityQueue.emplace(std::move(jobWrapper));
             }
             else
             {
-                m_jobQueue.push(std::move(job));
+                m_lowPriorityQueue.emplace(std::move(jobWrapper));
             }
+            
         }
         m_condition.notify_one();
     }
@@ -103,7 +125,7 @@ namespace Bruno
                 uint32_t start = i * groupSize;
                 uint32_t end = std::min<uint32_t>(start + groupSize, jobCount);
 
-                m_jobQueue.emplace([job, start, end, group]()
+                m_highPriorityQueue.emplace([job, start, end, group]()
                 {
                     job(start, end);
                     if (group)
@@ -124,8 +146,9 @@ namespace Bruno
         while (group.pendingJobs.load(std::memory_order_acquire) > 0)
         {
             std::function<void()> job;
-            // ... el hilo principal roba una tarea de la cola general y la ejecuta
-            if (TryPop(job))
+            
+            // ¡CRÍTICO! El hilo principal roba tareas, pero JAMÁS toca m_lowPriorityQueue
+            if (TryPopHighPriorityOnly(job))
             {
                 job();
             }
@@ -136,16 +159,16 @@ namespace Bruno
             }
         }
     }
-
-    bool JobSystem::TryPop(std::function<void()>& outJob)
+    
+    bool JobSystem::TryPopHighPriorityOnly(std::function<void()>& outJob)
     {
         std::scoped_lock lock(m_queueMutex);
-        if (m_jobQueue.empty() || m_stop.load(std::memory_order_relaxed))
+        if (m_highPriorityQueue.empty() || m_stop.load(std::memory_order_relaxed))
         {
             return false;
         }
-        outJob = std::move(m_jobQueue.front());
-        m_jobQueue.pop();
+        outJob = std::move(m_highPriorityQueue.front());
+        m_highPriorityQueue.pop();
         return true;
     }
 }

@@ -25,7 +25,7 @@ namespace Bruno
 		m_contentManager(parameters.WorkingDirectory)
 	{
 #if BR_DEBUG
-		Device::Core::EnableDebugLayer();
+		//Device::Core::EnableDebugLayer();
 #endif
 	}
 
@@ -111,7 +111,9 @@ namespace Bruno
 	void Game::OnResizeMoveStarted()
 	{
 		if (m_gamePaused)
+		{
 			return;
+		}
 
 		m_gamePaused = true;
 		m_timer.Stop();
@@ -120,7 +122,9 @@ namespace Bruno
 	void Game::OnResizeMoveFinished()
 	{
 		if (!m_gamePaused)
+		{
 			return;
+		}
 
 		m_gamePaused = false;
 		m_timer.Start();

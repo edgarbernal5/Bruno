@@ -100,6 +100,12 @@
     </Lib>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Source\Bruno\Content\Packaging\PakBase.h" />
+    <ClInclude Include="Source\Bruno\Content\Packaging\EnumTypes.h" />
+    <ClInclude Include="Source\Bruno\Content\Packaging\PakWriter.h" />
+    <ClInclude Include="Source\Bruno\Content\Packaging\ZlibAPI.h" />
+    <ClInclude Include="Source\Bruno\Content\RuntimeAssetManager.h" />
+    <ClInclude Include="Source\Bruno\Content\Runtime\MaterialDeserializer.h" />
     <ClInclude Include="Source\Bruno\Core\Events\Event.h" />
     <ClInclude Include="Source\Bruno\Content\AssetExtensions.h" />
     <ClInclude Include="Source\Bruno\Content\AssetManager.h" />
@@ -217,6 +223,11 @@
     <ClCompile Include="Source\Bruno\Content\Asset.cpp" />
     <ClCompile Include="Source\Bruno\Content\AssetManager.cpp" />
     <ClCompile Include="Source\Bruno\Content\AssetTable.cpp" />
+    <ClCompile Include="Source\Bruno\Content\Packaging\PakBase.cpp" />
+    <ClCompile Include="Source\Bruno\Content\Packaging\PakWriter.cpp" />
+    <ClCompile Include="Source\Bruno\Content\Packaging\ZlibAPI.cpp" />
+    <ClCompile Include="Source\Bruno\Content\RuntimeAssetManager.cpp" />
+    <ClCompile Include="Source\Bruno\Content\Runtime\MaterialDeserializer.cpp" />
     <ClCompile Include="Source\Bruno\Core\JobSystem.cpp" />
     <ClCompile Include="Source\Bruno\Core\ScopedCpuTimer.cpp" />
     <ClCompile Include="Source\Bruno\Core\UUID.cpp" />

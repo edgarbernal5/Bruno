@@ -42,6 +42,6 @@ inline std::string wStringToString(const std::wstring_view inputWString)
         return static_cast<std::underlying_type<T>::type>(value);
     }*/
 
-	std::wstring StringToWString(const std::string& str);
-	std::string WStringToString(const std::wstring& str);
+	std::wstring StringToWString(const std::string& utf8Str);
+	std::string WStringToString(const std::wstring& wstr);
 }

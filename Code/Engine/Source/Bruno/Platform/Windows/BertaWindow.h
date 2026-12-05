@@ -15,7 +15,7 @@ namespace Bruno
 
 	public:
 		BertaWindow(const WindowParameters& parameters, Application* application);
-		~BertaWindow() = default;
+		~BertaWindow() override;
 
 		Berta::Form& GetForm();
 		virtual WindowHandle GetHandle() override;

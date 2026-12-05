@@ -25,9 +25,9 @@ namespace Bruno
 			auto material = std::make_shared<ModelMaterial>();
 			input.ReadString(material->Name);
 
-			size_t texturexCount;
-			input.ReadUInt64(texturexCount);
-			for (size_t j = 0; j < texturexCount; j++)
+			size_t textureCount;
+			input.ReadUInt64(textureCount);
+			for (size_t j = 0; j < textureCount; j++)
 			{
 				std::string textureName;
 				input.ReadString(textureName);

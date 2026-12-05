@@ -16,6 +16,10 @@ namespace Bruno
 		m_data.Height = parameters.Height;
 	}
 
+	BertaWindow::~BertaWindow()
+	{
+	}
+
 	Berta::Form& BertaWindow::GetForm()
 	{
 		return *m_form;
