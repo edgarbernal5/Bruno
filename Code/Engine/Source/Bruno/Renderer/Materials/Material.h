@@ -4,15 +4,14 @@
 #include <string>
 #include <map>
 
+#include "EnumTypes.h"
 #include "Bruno/Math/Math.h"
 #include "Bruno/Platform/DirectX/DescriptorAllocator.h"
 
 namespace Bruno
 {
+	class MaterialManager;
 	class GraphicsDevice;
-}
-namespace Bruno
-{
 	class Texture;
 	class AbstractAssetManager;
 	
@@ -24,23 +23,25 @@ namespace Bruno
 		Material();
 
 		AssetType GetAssetType() const override { return AssetType::Material; }
-
+		
+		void SetAlbedoTextureIndex(MaterialManager& manager, uint32_t bindlessIndex);
+		void SetNormalTextureIndex(MaterialManager& manager, uint32_t bindlessIndex);
+		void SyncToGPU(MaterialManager& manager, uint32_t albedoBindlessIndex = INVALID_TEXTURE_INDEX, uint32_t normalBindlessIndex = INVALID_TEXTURE_INDEX);
+		
 		std::string Name;
 
-		// --- PROPIEDADES PBR (Asset Handles apuntando al AssetManager) ---
 		AssetHandle AlbedoMap = 0;
 		AssetHandle NormalMap = 0;
 		AssetHandle MetallicRoughnessMap = 0;
 
-		// --- FACTORES ESCALARES (Por si el modelo no tiene texturas) ---
-		Math::Vector4 AlbedoTint = { 1.0f, 1.0f, 1.0f, 1.0f }; //
-		float MetallicFactor = 0.0f;                           //
+		Math::Vector4 AlbedoTint = { 1.0f, 1.0f, 1.0f, 1.0f };
+		float MetallicFactor = 0.0f;
 		float RoughnessFactor = 0.5f;
 		
 		// --- ENLACE CON EL RENDERER (LA LLAVE BINDLESS) ---
 		// Este es el ID que el sistema le asignará al instanciarse en la GPU.
 		// Lo inicializamos en un valor inválido.
-		uint32_t RuntimeMaterialIndex = 0xFFFFFFFF;
+		uint32_t RuntimeMaterialIndex = INVALID_TEXTURE_INDEX;
 		
 	private:
 	};

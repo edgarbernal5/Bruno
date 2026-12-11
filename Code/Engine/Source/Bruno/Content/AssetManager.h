@@ -51,10 +51,12 @@ namespace Bruno
 			{
 				return nullptr;
 			}
-			if (!raw->Is(T::GetStaticType())) // ajusta al método exacto de tu macro BR_RTTI
+			
+			if (!raw->Is(T::GetTypeIdClass()))
 			{
 				return nullptr;
 			}
+			
 			return std::static_pointer_cast<T>(raw);
 		}
 		

@@ -13,7 +13,7 @@
 #include "Bruno/Platform/DirectX/RootSignature.h"
 #include "Bruno/Platform/DirectX/VertexBuffer.h"
 #include "Bruno/Platform/DirectX/VertexTypes.h"
-#include "Bruno/Renderer/MaterialManager.h"
+#include "Bruno/Renderer/Materials/MaterialManager.h"
 #include "Bruno/Renderer/Model.h"
 #include "Bruno/Renderer/PSOCache.h"
 #include "Bruno/Renderer/RootSignatureLibrary.h"
@@ -420,7 +420,7 @@ namespace Bruno
             const auto& modelComponent = entity.GetComponent<ModelComponent>();
             const auto& transformComponent = entity.GetComponent<TransformComponent>();
 
-            if (modelComponent.RuntimeMaterialIndex == 0xFFFFFFFF)
+            if (modelComponent.RuntimeMaterialIndex == INVALID_TEXTURE_INDEX)
             {
                 continue;
             }

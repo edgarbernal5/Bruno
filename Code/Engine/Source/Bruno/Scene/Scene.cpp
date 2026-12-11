@@ -4,7 +4,7 @@
 #include "Components.h"
 
 #include "Bruno/Renderer/Model.h"
-#include "Bruno/Renderer/Material.h"
+#include "Bruno/Renderer/Materials/Material.h"
 #include <Bruno/Core/GameTimer.h>
 
 #include "Bruno/Scene/Entity.h"

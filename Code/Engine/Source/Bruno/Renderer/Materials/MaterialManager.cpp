@@ -36,6 +36,17 @@ namespace Bruno
         return m_materials[index];
     }
 
+    void MaterialManager::SetMaterial(uint32_t index, const MaterialData& data)
+    {
+        if (index >= m_materials.size())
+        {
+            return;
+        }
+
+        m_materials[index] = data;
+        m_isDirty = true;
+    }
+
     void MaterialManager::MarkAsDirty()
     {
         m_isDirty = true;

@@ -2,13 +2,13 @@
 
 #include "Bruno/Math/Math.h"
 #include "Bruno/Core/UUID.h"
-#include "Bruno/Renderer/MaterialMap.h"
+#include "Bruno/Renderer/Materials/MaterialMap.h"
 #include <vector>
 #include <string>
 #include <entt/entt.hpp>
 
 #include "Constants.h"
-#include "Bruno/Platform/DirectX/ConstantBuffer.h"
+#include "Bruno/Renderer/Materials/EnumTypes.h"
 
 namespace Bruno
 {
@@ -93,7 +93,7 @@ namespace Bruno
 		// --- CACHÉ DE RENDERIZADO (RUNTIME ONLY) ---
 		// Este es el ID Bindless final. Se actualiza una sola vez al cargar la escena.
 		// Cuesta 0 ciclos de CPU leerlo durante el Render Loop.
-		uint32_t RuntimeMaterialIndex = 0xFFFFFFFF;
+		uint32_t RuntimeMaterialIndex = INVALID_TEXTURE_INDEX;
 	};
 	
 	struct DirectionalLightComponent

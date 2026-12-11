@@ -4,12 +4,12 @@
 #include "Bruno/Content/RuntimeAssetManager.h"
 #include "Bruno/Content/Packaging/PakBase.h"
 #include "Bruno/Platform/DirectX/Texture2D.h"
-#include "Bruno/Renderer/Material.h"
-#include "Bruno/Renderer/MaterialManager.h"
+#include "Bruno/Renderer/Materials/Material.h"
+#include "Bruno/Renderer/Materials/MaterialManager.h"
 
 namespace Bruno
 {
-    std::shared_ptr<Bruno::Asset> DeserializeMaterialPayload(const std::vector<uint8_t>& payload, RuntimeAssetManager& assetManager, MaterialManager& materialManager)
+    std::shared_ptr<Asset> DeserializeMaterialPayload(const std::vector<uint8_t>& payload, RuntimeAssetManager& assetManager, MaterialManager& materialManager)
     {
         ByteReader reader{ payload.data(), payload.size(), 0 };
 
@@ -49,19 +49,19 @@ namespace Bruno
         const uint32_t runtimeMatIndex = materialManager.CreateMaterial(gpuData);
         matAsset->RuntimeMaterialIndex = runtimeMatIndex;
 
+        matAsset->SyncToGPU(materialManager, INVALID_TEXTURE_INDEX, INVALID_TEXTURE_INDEX);
+        
         // Resolver texturas de forma asíncrona sin bloquear el hilo actual
         if (matAsset->AlbedoMap != 0)
         {
             assetManager.RequestAssetAsync(
                 matAsset->AlbedoMap,
-                [matAsset, runtimeMatIndex, &materialManager](std::shared_ptr<Asset> loaded)
+                [matAsset, &materialManager](std::shared_ptr<Asset> loaded)
                 {
                     auto tex = std::dynamic_pointer_cast<Texture2D>(loaded);
                     if (!tex) return;
 
-                    const uint32_t bindlessIdx = tex->GetBindlessIndex();
-                    matAsset->SetAlbedoTexture(tex); // Mantiene referencia viva para GC
-                    materialManager.SetAlbedoTextureIndex(runtimeMatIndex, bindlessIdx);
+                    matAsset->SetAlbedoTextureIndex(materialManager, tex->GetBindlessIndex());
                 });
         }
 
@@ -69,14 +69,12 @@ namespace Bruno
         {
             assetManager.RequestAssetAsync(
                 matAsset->NormalMap,
-                [matAsset, runtimeMatIndex, &materialManager](std::shared_ptr<Asset> loaded)
+                [matAsset, &materialManager](std::shared_ptr<Asset> loaded)
                 {
                     auto tex= std::dynamic_pointer_cast<Texture2D>(loaded);
                     if (!tex) return;
 
-                    const uint32_t bindlessIdx = tex->GetBindlessIndex();
-                    matAsset->SetNormalTexture(tex);
-                    materialManager.SetNormalTextureIndex(runtimeMatIndex, bindlessIdx);
+                    matAsset->SetNormalTextureIndex(materialManager, tex->GetBindlessIndex());
                 });
         }
 

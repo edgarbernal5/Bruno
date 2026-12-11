@@ -1,7 +1,7 @@
 ﻿#pragma once
 #include "Bruno/Platform/DirectX/DescriptorAllocator.h"
 
-#include "Bruno/Renderer/MaterialData.h"
+#include "Bruno/Renderer/Materials/EnumTypes.h"
 
 namespace Bruno
 {
@@ -17,6 +17,7 @@ namespace Bruno
         
         uint32_t CreateMaterial(const MaterialData& data);
         MaterialData& GetMaterial(uint32_t index);
+        void SetMaterial(uint32_t index, const MaterialData& data);
         void MarkAsDirty(); 
         
         void UpdateGPUBuffer(GraphicsContext& context);
@@ -39,6 +40,5 @@ namespace Bruno
         std::unique_ptr<UploadHeap> m_stagingBuffer;
 
         DescriptorAllocation m_srvAllocation;
-        
     };
 }

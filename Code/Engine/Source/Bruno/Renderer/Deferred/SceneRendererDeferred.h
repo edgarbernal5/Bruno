@@ -33,6 +33,7 @@ namespace Bruno
         float Padding[3];
     };
     static_assert(sizeof(LightInstanceData) == 128, "Desajuste de stride en LightInstanceData.");
+    
     struct LocalLightsCameraBuffer
     {
         Math::Matrix ViewProjection;

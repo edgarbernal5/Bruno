@@ -1,8 +1,8 @@
 #include "brpch.h"
 #include "SceneRenderer.h"
 
-#include "Bruno/Renderer/MaterialData.h"
-#include "Bruno/Renderer/MaterialManager.h"
+#include "Bruno/Renderer/Materials/EnumTypes.h"
+#include "Bruno/Renderer/Materials/MaterialManager.h"
 #include "Model.h"
 #include "PrimitiveBatch.h"
 #include "PSOCache.h"
@@ -10,7 +10,7 @@
 #include "Bruno/Scene/Scene.h"
 
 #include "Bruno/Platform/DirectX/DepthBuffer.h"
-#include "Bruno/Renderer/Material.h"
+#include "Bruno/Renderer/Materials/Material.h"
 
 #include "Bruno/Platform/DirectX/Texture2D.h"
 #include "Bruno/Platform/DirectX/GraphicsContext.h"
@@ -233,7 +233,7 @@ namespace Bruno
 	void SceneRenderer::RegisterMaterialToGPU(std::shared_ptr<Material> matAsset)
 	{
 		// Si ya tiene un índice válido en caché, lo ignoramos
-		if (matAsset->RuntimeMaterialIndex != 0xFFFFFFFF)
+		if (matAsset->RuntimeMaterialIndex != INVALID_TEXTURE_INDEX)
 		{
 			return; 
 		}
@@ -245,7 +245,7 @@ namespace Bruno
 		gpuData.RoughnessFactor = matAsset->RoughnessFactor;
 
 		// 2. Resolvemos las texturas reales buscando en tu AssetManager
-		if (matAsset->AlbedoMap != 0) 
+		if (matAsset->AlbedoMap != 0)
 		{
 			auto tex = m_assetManager->GetAsset<Texture2D>(matAsset->AlbedoMap);
 			// Obtenemos el índice Bindless que la textura guardó al nacer en el Mega Heap
@@ -256,7 +256,7 @@ namespace Bruno
 			gpuData.AlbedoTextureIndex = 0xFFFFFFFF;
 		}
 		
-		if (matAsset->NormalMap != 0) 
+		if (matAsset->NormalMap != 0)
 		{
 			auto tex = m_assetManager->GetAsset<Texture2D>(matAsset->NormalMap);
 			gpuData.NormalTextureIndex = tex->GetBindlessIndex();

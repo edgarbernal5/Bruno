@@ -20,7 +20,7 @@
 #include "Bruno/Platform/DirectX/Profiler.h"
 #include "Bruno/Platform/DirectX/Shader.h"
 #include "Bruno/Platform/DirectX/ColorBuffer.h"
-#include "Bruno/Renderer/MaterialManager.h"
+#include "Bruno/Renderer/Materials/MaterialManager.h"
 #include "Bruno/Renderer/RootSignatureLibrary.h"
 #include "Bruno/Renderer/Lighting/LightSystem.h"
 #include "Bruno/Renderer/Shadows/ShadowSystem.h"

@@ -3,7 +3,7 @@
 
 #include "Berta/Core/Base.h"
 #include "Bruno/Core/StringHelpers.h"
-#include "Bruno/Renderer/Material.h"
+#include "Bruno/Renderer/Materials/Material.h"
 
 namespace Bruno
 {
