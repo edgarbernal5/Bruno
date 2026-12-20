@@ -1,7 +1,7 @@
 #include "brpch.h"
 #include "Model.h"
 
-#include "Material.h"
+#include "Bruno/Renderer/Materials/Material.h"
 #include <Bruno/Platform/DirectX/VertexTypes.h>
 
 #include "Bruno/Platform/DirectX/CommandQueueManager.h"
@@ -49,12 +49,12 @@ namespace Bruno
 		uploadContext.ClearGarbage();
 	}
 
-	void Model::SetIndexBuffer(std::shared_ptr<IndexBuffer> buffer)
+	void Model::SetIndexBuffer(const std::shared_ptr<IndexBuffer>& buffer)
 	{
 		m_indexBuffer = buffer;
 	}
 
-	void Model::SetVertexBuffer(std::shared_ptr<VertexBuffer> buffer)
+	void Model::SetVertexBuffer(const std::shared_ptr<VertexBuffer>& buffer)
 	{
 		m_vertexBuffer = buffer;
 	}
@@ -65,7 +65,7 @@ namespace Bruno
 	}
 
 	Mesh::Mesh(const std::wstring& meshName, uint32_t baseVertex, uint32_t baseIndex, uint32_t vertexCount, uint32_t indexCount, uint32_t materialIndex, 
-		const Math::Matrix& transform, const Math::Matrix& localTransform, const Math::BoundingBox& bbox) :
+	           const Math::Matrix& transform, const Math::Matrix& localTransform, const Math::BoundingBox& bbox) :
 		m_meshName(meshName),
 		m_baseVertex(baseVertex),
 		m_baseIndex(baseIndex),

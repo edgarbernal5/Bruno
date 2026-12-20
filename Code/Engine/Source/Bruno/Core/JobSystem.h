@@ -10,19 +10,27 @@
 
 namespace Bruno
 {
-    enum class JobPriority {
+    enum class JobPriority
+    {
         High, // Tareas críticas del frame (Culling, Físicas)
         Low   // Tareas de fondo asíncronas (Decodificación de Texturas, I/O)
     };
 
     // Alineación de Caché para evitar False Sharing
-    struct alignas(64) JobDispatchGroup {
-        std::atomic<uint32_t> pendingJobs{ 0 }; //
+    struct alignas(64) JobDispatchGroup
+    {
+        std::atomic<uint32_t> pendingJobs{ 0 };
     };
     
     class JobSystem
     {
     public:
+        static JobSystem& Get()
+        {
+            static JobSystem instance;
+            return instance;
+        }
+        
         void Initialize();
         void Shutdown();
         
@@ -36,11 +44,6 @@ namespace Bruno
         // Esperar a que todo termine (Sincronización en el Main Thread)
         void Wait(const JobDispatchGroup& group);
         
-        static JobSystem& Get()
-        {
-            static JobSystem instance;
-            return instance;
-        }
     private:
         // Función interna para extraer un job de forma segura y rápida
         bool TryPopHighPriorityOnly(std::function<void()>& outJob);

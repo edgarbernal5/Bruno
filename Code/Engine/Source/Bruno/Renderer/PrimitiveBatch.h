@@ -1,4 +1,5 @@
 ﻿#pragma once
+
 #include "Bruno/Math/Math.h"
 
 #include "Bruno/Renderer/Camera.h"

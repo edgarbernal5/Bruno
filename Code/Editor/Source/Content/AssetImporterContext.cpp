@@ -14,7 +14,7 @@ namespace Bruno
 
 	void AssetImporterContext::AddMemoryOnlyAsset(std::shared_ptr<Asset> asset) const
 	{
-		m_assetManager.AddMemoryOnlyAsset(std::move(asset));
+		m_assetManager.AddMemoryOnlyAssetRaw(std::move(asset));
 	}
 
 	std::wstring AssetImporterContext::GetAbsolutePath(const std::wstring& path) const

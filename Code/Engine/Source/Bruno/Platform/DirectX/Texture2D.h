@@ -22,6 +22,7 @@ namespace Bruno
         
         // Carga desde disco inyectando el SRV directamente en el Mega Heap global
         Texture2D(GraphicsDevice& device, UploadContext& uploadContext, DescriptorAllocator& srvAllocator, const std::wstring& filename);
+        Texture2D(GraphicsDevice& device, UploadContext& uploadContext, DescriptorAllocator& srvAllocator, const TexturePayloadData& payload);
         ~Texture2D() override = default;
     
     private:

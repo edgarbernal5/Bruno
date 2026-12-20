@@ -26,8 +26,9 @@ namespace Bruno
 		}
 
 		virtual AssetType GetAssetType() const { return AssetType::None; }
+		
 		AssetHandle GetHandle() const { return m_handle; }
-		void SetHandle(AssetHandle handle) { m_handle = handle; }
+		void SetHandle(const AssetHandle& handle) { m_handle = handle; }
 
 	protected:
 		AssetHandle m_handle{ 0 };

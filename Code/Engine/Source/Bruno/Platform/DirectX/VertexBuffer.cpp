@@ -6,10 +6,11 @@
 
 namespace Bruno
 {
-    VertexBuffer::VertexBuffer(GraphicsDevice& device, size_t vertexCount, size_t stride, const std::wstring& debugName)
-        : GpuBuffer(device, vertexCount * stride, debugName), 
-          m_vertexCount(static_cast<uint32_t>(vertexCount)), 
-          m_stride(static_cast<uint32_t>(stride))
+    VertexBuffer::VertexBuffer(GraphicsDevice& device, size_t vertexCount, size_t stride, const std::wstring& debugName) :
+        GpuBuffer(device, vertexCount * stride, debugName),
+        m_vertexCount(static_cast<uint32_t>(vertexCount)),
+        m_stride(static_cast<uint32_t>(stride)),
+        m_isDynamic(true)
     {
         BR_ASSERT(vertexCount > 0 && stride > 0, "VertexBuffer dinámico inválido.");
         InitializeView();

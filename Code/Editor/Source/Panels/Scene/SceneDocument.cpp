@@ -18,6 +18,8 @@ namespace Bruno
 		m_scene(scene),
 		m_assetManager(assetManager)
 	{
+		BR_ASSERT(m_assetManager != nullptr, "SceneDocument requiere un EditorAssetManager válido.");
+		
 		InitializeCamera();
 		InitializeGizmoService();
 		InitializeSceneRenderer();
@@ -40,14 +42,139 @@ namespace Bruno
 
 	SceneDocument::~SceneDocument()
 	{
-		m_selectionService->SelectionChanged.disconnect(m_selectionChangedHandleId);
+		if (m_selectionService && m_selectionChangedHandleId != 0)
+		{
+			m_selectionService->SelectionChanged.disconnect(m_selectionChangedHandleId);
+			m_selectionChangedHandleId = 0;
+		}
+	}
+
+	void SceneDocument::NewScene(const std::wstring& sceneName)
+	{
+		auto freshScene = std::make_shared<Scene>(sceneName);
+		SetActiveScene(std::move(freshScene), {});
+		SetDirtyState(false);
+	}
+
+	bool SceneDocument::Open(const std::wstring& scenePathInAssets)
+	{
+		if (!m_assetManager)
+		{
+			return false;
+		}
+
+		std::vector<AssetHandle> loadedShaders;
+		auto loadedScene = m_assetManager->LoadSceneFromDisk(scenePathInAssets, &loadedShaders);
+		if (!loadedScene)
+		{
+			return false;
+		}
+
+		if (!loadedShaders.empty())
+		{
+			m_pipelineShaderHandles = std::move(loadedShaders);
+		}
+
+		std::filesystem::path relativePath;
+		if (const AssetMetadata* meta = m_assetManager->GetRegistry().GetMetadata(loadedScene->GetHandle()))
+		{
+			relativePath = meta->FilePath;
+		}
+		else
+		{
+			relativePath = scenePathInAssets;
+		}
+
+		SetActiveScene(std::move(loadedScene), std::move(relativePath));
+		SetDirtyState(false);
+		return true;
+	}
+
+	bool SceneDocument::Save()
+	{
+		if (!m_assetManager || !m_scene)
+		{
+			return false;
+		}
+
+		// Si la escena nunca se ha guardado en disco, la UI debe invocar SaveAs(ruta)
+		if (m_scene->GetHandle() == 0 && m_assetPath.empty())
+		{
+			return false;
+		}
+
+		if (!m_assetManager->SaveSceneToDisk(*m_scene, m_pipelineShaderHandles, m_assetPath))
+		{
+			return false;
+		}
+
+		if (const AssetMetadata* meta = m_assetManager->GetRegistry().GetMetadata(m_scene->GetHandle()))
+		{
+			m_assetPath = meta->FilePath;
+		}
+
+		SetDirtyState(false);
+		return true;
+	}
+
+	bool SceneDocument::SaveAs(const std::wstring& targetPathInAssets)
+	{
+		if (!m_assetManager || !m_scene || targetPathInAssets.empty())
+		{
+			return false;
+		}
+
+		// Forzamos la creación de un nuevo handle si se guarda bajo otra ruta
+		const std::filesystem::path normalizedTarget = m_assetManager->NormalizeToAssetsRelativePath(targetPathInAssets);
+		if (normalizedTarget.empty())
+		{
+			return false;
+		}
+
+		if (normalizedTarget != m_assetPath)
+		{
+			m_scene->SetHandle(0);
+		}
+
+		if (!m_assetManager->SaveSceneToDisk(*m_scene, m_pipelineShaderHandles, normalizedTarget))
+		{
+			return false;
+		}
+
+		m_assetPath = normalizedTarget;
+		SetDirtyState(false);
+		return true;
+	}
+
+	bool SceneDocument::ExportToPak(const std::wstring& outputPakPath) const
+	{
+		if (!m_assetManager || !m_scene)
+		{
+			return false;
+		}
+
+		const AssetHandle exportHandle = (m_scene->GetHandle() != 0)
+			? m_scene->GetHandle()
+			: static_cast<AssetHandle>(UUID{});
+
+		return m_assetManager->ExportSceneToPak(
+			*m_scene,
+			exportHandle,
+			m_pipelineShaderHandles,
+			outputPakPath);
 	}
 
 	void SceneDocument::InstantiateModel(std::shared_ptr<Model> model)
 	{
+		if (!model || !m_scene)
+		{
+			return;
+		}
+		
 		Entity rootEntity = m_scene->InstantiateModel(model);
 		m_sceneRenderer->InitEntitiesForRender();
 		
+		MarkDirty();
 		HierarchyChanged.emit(rootEntity, ActionMode::Add);
 	}
 
@@ -67,6 +194,16 @@ namespace Bruno
 		SelectionChanged.emit(selection);
 	}
 
+	void SceneDocument::MarkDirty()
+	{
+		SetDirtyState(true);
+	}
+
+	void SceneDocument::SetPipelineShaderHandles(std::vector<AssetHandle> shaderHandles)
+	{
+		m_pipelineShaderHandles = std::move(shaderHandles);
+	}
+
 	void SceneDocument::InitializeCamera()
 	{
 		m_camera.LookAt(Math::Vector3(0, 0, -25), Math::Vector3(0, 0, 0), Math::Vector3(0, 1, 0));
@@ -82,6 +219,7 @@ namespace Bruno
 		m_gizmoService->Initialize();
 		m_gizmoService->SetTranslationCallback([&](const Math::Vector3& newPosition)
 		{
+			bool anyModified = false;
 			for (auto& uuid : m_selectionService->GetSelections())
 			{
 				Entity entity = m_scene->GetEntityWithUUID(uuid);
@@ -95,9 +233,7 @@ namespace Bruno
 				{
 					Math::Matrix parentWorldMatrix = Math::Matrix::Identity;
 		            
-					// 1. VALIDAR SI REALMENTE TIENE PADRE
-					Entity parent = entity.GetParent();
-					if (parent)
+					if (Entity parent = entity.GetParent())
 					{
 						parentWorldMatrix = m_scene->GetWorldSpaceMatrix(parent);
 					}
@@ -105,19 +241,25 @@ namespace Bruno
 					Math::Matrix inverseTransform;
 					parentWorldMatrix.Invert(inverseTransform);
 		            
-					// 2. Transform (Punto) aplica rotación, escala y traslación inversa
+					// Transform (Punto) aplica rotación, escala y traslación inversa
 					// Esto convierte perfectamente la coordenada absoluta 'newPosition' al espacio local
 					transform.Position = Math::Vector3::Transform(newPosition, inverseTransform);
 					
-					// 3. ¡VITAL PARA LA NUEVA ARQUITECTURA!
 					// Marcamos el transform como sucio para que el TransformSystem 
 					// recalcule las matrices World/Local de esta entidad y de TODOS sus hijos en el próximo frame.
 					transform.IsDirty = true;
 				});
+				anyModified = true;
+			}
+			
+			if (anyModified)
+			{
+				MarkDirty();
 			}
 		});
 		m_gizmoService->SetRotationCallback([&](const Math::Quaternion& delta)
 		{
+			bool anyModified = false;
 			for (auto& uuid : m_selectionService->GetSelections())
 			{
 				Entity entity = m_scene->GetEntityWithUUID(uuid);
@@ -152,12 +294,19 @@ namespace Bruno
 					
 					transform.IsDirty = true;
 				});
+				anyModified = true;
+			}
+
+			if (anyModified)
+			{
+				MarkDirty();
 			}
 		});
 		
 		m_gizmoService->SetScaleCallback([&](const Math::Vector3& delta, bool isUniform)
 		{
 			const Math::Vector3 newDelta = delta * 0.1f;
+			bool anyModified = false;
 
 			for (auto& uuid : m_selectionService->GetSelections())
 			{
@@ -188,6 +337,12 @@ namespace Bruno
 						transform.IsDirty = true;
 					}
 				});
+				anyModified = true;
+			}
+
+			if (anyModified)
+			{
+				MarkDirty();
 			}
 		});
 		
@@ -199,5 +354,16 @@ namespace Bruno
 		m_shadowSystem = std::make_shared<ShadowSystem>(m_camera, m_scene);
 		m_cullingSystem = std::make_shared<CullingSystem>(m_camera, m_scene, m_shadowSystem);
 		m_sceneRenderer = std::make_shared<SceneRenderer>(m_scene, m_cullingSystem, m_assetManager, &m_shadowProperties);
+	}
+
+	void SceneDocument::SetDirtyState(bool dirty)
+	{
+		if (m_isDirty == dirty)
+		{
+			return;
+		}
+
+		m_isDirty = dirty;
+		DirtyStateChanged.emit(m_isDirty);
 	}
 }

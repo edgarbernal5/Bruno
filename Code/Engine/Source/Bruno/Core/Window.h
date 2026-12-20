@@ -40,11 +40,11 @@ namespace Bruno
 	protected:
 		struct WindowData
 		{
-			uint32_t Width;
-			uint32_t Height;
+			uint32_t Width { 0 };
+			uint32_t Height { 0 };
 		};
 
-		WindowData m_data;
+		WindowData m_data = {};
 	};
 }
 

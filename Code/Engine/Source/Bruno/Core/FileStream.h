@@ -31,7 +31,7 @@ namespace Bruno
 
 		bool Read(uint8_t* destination, size_t count) override;
 
-		void Write(const uint8_t* buffer, size_t count) override;
+		void Write(const uint8_t* source, size_t count) override;
 
 	private:
 		long m_fileLength;

@@ -23,9 +23,9 @@ namespace Bruno
         InitializeView();
     }
 
-    IndexBuffer::IndexBuffer(GraphicsDevice& device, UploadContext& uploadContext, const std::vector<uint16_t>& indices, const std::wstring& debugName) : 
-        GpuBuffer(device, uploadContext, indices.data(), indices.size() * sizeof(uint32_t), debugName), 
-        m_indicesCount(static_cast<uint32_t>(indices.size())), 
+    IndexBuffer::IndexBuffer(GraphicsDevice& device, UploadContext& uploadContext, const std::vector<uint16_t>& indices, const std::wstring& debugName) :
+        GpuBuffer(device, uploadContext, indices.data(), indices.size() * sizeof(uint16_t), debugName),
+        m_indicesCount(static_cast<uint32_t>(indices.size())),
         m_format(DXGI_FORMAT_R16_UINT)
     {
         BR_ASSERT(!indices.empty(), "IndexBuffer estático (16-bit) no puede estar vacío.");

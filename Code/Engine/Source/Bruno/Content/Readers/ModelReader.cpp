@@ -3,7 +3,7 @@
 
 #include "Bruno/Content/ContentReader.h"
 
-#include "Bruno/Renderer/Material.h"
+#include "Bruno/Renderer/Materials/Material.h"
 
 namespace Bruno
 {

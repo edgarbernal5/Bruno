@@ -24,7 +24,7 @@ namespace Bruno
 		Game(const ApplicationParameters& parameters);
 		virtual ~Game();
 
-		GraphicsDevice* GetDevice() { return m_device.get(); }
+		GraphicsDevice* GetDevice() const { return m_device.get(); }
 		static Game* GetInstance() { return static_cast<Game*>(g_instance); }
 		ShaderCache& GetShaderCache() { return m_shaderCache; }
 		AbstractAssetManager* GetAssetManager() const { return m_assetManager.get(); }

@@ -30,20 +30,23 @@ namespace Bruno
                    Profile == other.Profile;
         }
     };
+    
+    struct ShaderBytecodeView
+    {
+        const uint8_t* Data = nullptr;
+        size_t Size = 0;
+    };
 
     class ShaderProgram 
     {
     public:
-        ShaderProgram(ShaderStage stage, Microsoft::WRL::ComPtr<IDxcBlob> byteCode)
-            : m_stage(stage), m_byteCode(std::move(byteCode))
-        {
-        }
+        ShaderProgram(ShaderStage stage, Microsoft::WRL::ComPtr<IDxcBlob> byteCode);
         ShaderProgram(const std::wstring& profile, Microsoft::WRL::ComPtr<IDxcBlob> byteCode);
-
-        ShaderStage GetStage() const { return m_stage; }
-        IDxcBlob* GetByteCode() const { return m_byteCode.Get(); }
-    
-        // Helper para pasarlo al GraphicsPipelineState directamente
+        ShaderProgram(ShaderStage stage, std::vector<uint8_t>&& precompiledBytecode);
+        
+        [[nodiscard]] ShaderStage GetStage() const { return m_stage; }
+        [[nodiscard]] IDxcBlob* GetByteCode() const { return m_byteCode.Get(); }
+        
         D3D12_SHADER_BYTECODE GetNativeByteCode() const 
         {
             if (!m_byteCode)
@@ -53,10 +56,24 @@ namespace Bruno
             
             return { m_byteCode->GetBufferPointer(), m_byteCode->GetBufferSize() };
         }
+        
+        ShaderBytecodeView GetBytecodeView() const
+        {
+            if (!m_byteCode)
+            {
+                return {};
+            }
+            
+            return {
+                static_cast<const uint8_t*>(m_byteCode->GetBufferPointer()),
+                m_byteCode->GetBufferSize()
+            };
+        }
 
     private:
         ShaderStage m_stage;
-        Microsoft::WRL::ComPtr<IDxcBlob> m_byteCode;
+        Microsoft::WRL::ComPtr<IDxcBlob> m_byteCode; // Usado cuando se compila en caliente (Editor)
+        std::vector<uint8_t> m_rawBytecode;          // Usado cuando se carga desde .pak (Runtime)
     };
     
     class Shader : public Asset
@@ -66,14 +83,16 @@ namespace Bruno
     public:
         Shader(const std::string& name) : m_name(name) {}
 
-        void AddProgram(ShaderProgram&& program);
+        void SetProgram(ShaderStage stage, std::unique_ptr<ShaderProgram> program);
 
         const ShaderProgram* GetVertexProgram() const { return m_vertexProgram.get(); }
         const ShaderProgram* GetPixelProgram() const { return m_pixelProgram.get(); }
 
+        const std::string& GetName() const { return m_name; }
     private:
         std::string m_name;
         std::unique_ptr<ShaderProgram> m_vertexProgram;
         std::unique_ptr<ShaderProgram> m_pixelProgram;
+        std::unique_ptr<ShaderProgram> m_computeProgram;
     };
 }

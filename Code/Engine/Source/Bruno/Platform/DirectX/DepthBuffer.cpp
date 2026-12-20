@@ -3,7 +3,7 @@
 
 #include "D3DFunctions.h"
 #include "GraphicsDevice.h"
-#include "Bruno/Renderer/Material.h"
+#include "Bruno/Renderer/Materials/Material.h"
 
 namespace Bruno
 {

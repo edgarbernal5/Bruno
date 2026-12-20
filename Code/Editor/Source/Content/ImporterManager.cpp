@@ -9,23 +9,60 @@ namespace Bruno
 {
 	void ImporterManager::Initialize()
 	{
-		if (m_initialized)
-			return;
+		m_importers.clear();
+		m_extensionMap.clear();
+		//m_sceneImporter = nullptr;
 
-		m_serializers[AssetType::Model] = std::make_unique<ModelImporter>();
-		m_serializers[AssetType::Texture] = std::make_unique<TextureImporter>();
-		m_initialized = true;
+		RegisterImporter<ModelImporter>();
+		// RegisterImporter<TextureImporter>();
+		// RegisterImporter<ShaderImporter>();
+
+		/*RegisterImporter<SceneImporter>();
+		if (auto it = m_importers.find(AssetType::Scene); it != m_importers.end())
+		{
+			m_sceneImporter = static_cast<const SceneImporter*>(it->second.get());
+		}*/
+	}
+
+	AssetType ImporterManager::GetAssetTypeByExtension(std::wstring_view extension) const
+	{
+		if (extension.empty())
+		{
+			return AssetType::None;
+		}
+
+		const auto it = m_extensionMap.find(NormalizeExtension(extension));
+		return (it != m_extensionMap.end()) ? it->second : AssetType::None;
 	}
 
 	bool ImporterManager::TryImport(const AssetMetadata& metadata, AssetImporterContext& context, std::shared_ptr<Asset>& outputAsset)
 	{
-		auto it = m_serializers.find(metadata.Type);
-		if (it == m_serializers.end())
+		const auto it = m_importers.find(metadata.Type);
+		if (it == m_importers.end() || !it->second)
 		{
 			BR_CORE_WARN << "There is no importer for assets of type: " << GetAssetTypeStringFrom(metadata.Type) << std::endl;
 			return false;
 		}
 
 		return it->second->TryImport(metadata, context, outputAsset);
+	}
+
+	std::wstring ImporterManager::NormalizeExtension(std::wstring_view extension)
+	{
+		std::wstring result;
+		result.reserve(extension.size());
+		for (wchar_t ch : extension)
+		{
+			// Las extensiones de assets son ASCII; evitar dependencias de locale
+			if (ch >= L'A' && ch <= L'Z')
+			{
+				result.push_back(static_cast<wchar_t>(ch - L'A' + L'a'));
+			}
+			else
+			{
+				result.push_back(ch);
+			}
+		}
+		return result;
 	}
 }

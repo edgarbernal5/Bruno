@@ -9,7 +9,9 @@ namespace Bruno
 		None = 0,
 		Model,
 		Texture,
-		Material
+		Material,
+		Shader,
+		Scene
 	};
 
 	inline std::string GetAssetTypeStringFrom(AssetType type)
@@ -24,6 +26,10 @@ namespace Bruno
 			return "Texture";
 		case Bruno::AssetType::Material:
 			return "Material";
+		case Bruno::AssetType::Shader:
+			return "Shader";
+		case Bruno::AssetType::Scene:
+			return "Scene";
 		default:
 			return "Unknown";
 		}

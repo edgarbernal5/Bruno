@@ -167,6 +167,7 @@ namespace Bruno
         {
             return false;
         }
+        
         outJob = std::move(m_highPriorityQueue.front());
         m_highPriorityQueue.pop();
         return true;

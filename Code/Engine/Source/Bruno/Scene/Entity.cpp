@@ -6,7 +6,7 @@ namespace Bruno
 {
 	Entity::operator bool() const
 	{
-		return (m_entityHandle != entt::null) && m_scene && m_scene->m_registry.valid(m_entityHandle);
+		return (m_entityHandle != entt::null) && (m_scene != nullptr) && m_scene->GetRegistry().valid(m_entityHandle);
 	}
 
 	UUID Entity::GetUUID() const
@@ -26,9 +26,17 @@ namespace Bruno
 
 	void Entity::SetParent(Entity parent)
 	{
-		entt::entity parentHandle = parent ? parent.GetEntityHandle() : entt::null;
-    
-		// El sistema se encarga de todo: desvincular, validar ciclos, enlazar O(1)
-		//HierarchySystem::SetParent(m_scene->GetRegistry(), m_entityHandle, parentHandle);
+		if (!static_cast<bool>(*this))
+		{
+			return;
+		}
+
+		const entt::entity parentHandle = parent ? parent.GetEntityHandle() : entt::null;
+		HierarchySystem::SetParent(m_scene->GetRegistry(), m_entityHandle, parentHandle);
+	}
+
+	const std::wstring& Entity::GetName() const
+	{
+		return GetComponent<NameComponent>().Name;
 	}
 }

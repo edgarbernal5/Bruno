@@ -21,7 +21,7 @@ namespace Bruno
         MountPak(m_pakPath);
     }
 
-    void RuntimeAssetManager::AddMemoryOnlyAsset(std::shared_ptr<Asset> asset)
+    void RuntimeAssetManager::AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset)
     {
         if (!asset)
         {

@@ -1,6 +1,8 @@
 ﻿#include "brpch.h"
 #include "UploadContext.h"
 
+
+#include "d3dx12.h" // Indispensable para matemáticas de DX12
 #include "GraphicsDevice.h"
 
 namespace Bruno

@@ -6,14 +6,33 @@
 
 namespace Bruno
 {
+	enum class AssetEntryKind : uint8_t
+	{
+		DiskAsset = 0, // Archivo real en Assets/ (modelo, textura, shader, .bscene, .bmat)
+		SubAsset  = 1  // Sub-asset derivado de un archivo padre (ej. Material embebido en FBX/glTF)
+	};
+	
 	struct AssetMetadata
 	{
-		AssetHandle Handle{ 0 };
-		AssetType Type{ AssetType::None };
-		std::wstring Filename;
-		bool IsLoaded{ false };
-		bool IsMemoryOnly{ false };
+		// --- Persistidos en AssetRegistry.breg ---
+		AssetHandle Handle = 0;
+		AssetType Type = AssetType::None;
+		AssetEntryKind EntryKind = AssetEntryKind::DiskAsset;
+		AssetHandle ParentHandle = 0;        // Solo si EntryKind == SubAsset
+		std::filesystem::path FilePath;               // Ruta relativa normalizada (si tu rama ya usa FilePath, unificar aquí)
+		std::string SubAssetKey;             // Ej: "mat:brick_wall" (solo si EntryKind == SubAsset)
+		uint64_t FileSize = 0;
+		int64_t LastWriteTimeTicks = 0;
+		uint64_t SourceHash = 0;             // FNV-1a 64-bit del archivo fuente (reutilizado con CookedCache)
 
-		operator bool() const { return Handle != 0; }
+		// --- Solo runtime (no se serializan) ---
+		bool IsLoaded = false;
+		bool IsMemoryOnly = false;
+		bool IsMissing = false;
+
+		explicit operator bool() const
+		{
+			return Handle != 0 && Type != AssetType::None;
+		}
 	};
 }

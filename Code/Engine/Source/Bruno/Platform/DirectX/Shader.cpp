@@ -19,6 +19,12 @@ namespace Bruno
         return seed;
     }
 
+    ShaderProgram::ShaderProgram(ShaderStage stage, Microsoft::WRL::ComPtr<IDxcBlob> byteCode) :
+        m_stage(stage),
+        m_byteCode(std::move(byteCode))
+    {
+    }
+
     ShaderProgram::ShaderProgram(const std::wstring& profile, Microsoft::WRL::ComPtr<IDxcBlob> byteCode) :
         m_byteCode(std::move(byteCode))
     {
@@ -31,18 +37,21 @@ namespace Bruno
             m_stage = ShaderStage::Pixel;
         }
     }
-    
-    void Shader::AddProgram(ShaderProgram&& program)
+
+    ShaderProgram::ShaderProgram(ShaderStage stage, std::vector<uint8_t>&& precompiledBytecode): 
+        m_stage(stage),
+        m_rawBytecode(std::move(precompiledBytecode))
     {
-        // En un motor real, podrías usar un map: m_programs[program.GetStage()] = program;
-        // o guardarlos en punteros directos para un acceso O(1):
-        if (program.GetStage() == ShaderStage::Vertex)
+    }
+    
+    void Shader::SetProgram(ShaderStage stage, std::unique_ptr<ShaderProgram> program)
+    {
+        switch (stage)
         {
-            m_vertexProgram = std::make_unique<ShaderProgram>(std::move(program));
-        }
-        else if (program.GetStage() == ShaderStage::Pixel)
-        {
-            m_pixelProgram = std::make_unique<ShaderProgram>(std::move(program));
+        case ShaderStage::Vertex:  m_vertexProgram  = std::move(program); break;
+        case ShaderStage::Pixel:   m_pixelProgram   = std::move(program); break;
+        case ShaderStage::Compute: m_computeProgram = std::move(program); break;
+        default: break;
         }
     }
 }

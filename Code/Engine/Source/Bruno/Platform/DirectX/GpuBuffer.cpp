@@ -36,6 +36,9 @@ namespace Bruno
         m_size(sizeInBytes),
         m_isDynamic(false)
     {
+        BR_ASSERT(sizeInBytes > 0, "GpuBuffer estático requiere sizeInBytes > 0.");
+        BR_ASSERT(data != nullptr, "GpuBuffer estático requiere puntero de datos válido.");
+        
         m_name = name;
         m_currentState = ResourceState::Common; // Nace en COMMON para evitar los warnings
 

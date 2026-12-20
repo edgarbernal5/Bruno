@@ -29,7 +29,7 @@ namespace Bruno
     {
     public:
         // Constructor inyectando la command list que viene de tu CommandQueue
-        GraphicsContext(GraphicsDevice& device, ID3D12GraphicsCommandList* commandList, ID3D12CommandAllocator* allocator, LinearAllocator* dynamicAllocator);
+        GraphicsContext(GraphicsDevice& device, ID3D12GraphicsCommandList* commandList, ID3D12CommandAllocator* allocator, LinearAllocator* dynamicAllocator, DynamicDescriptorAllocator* dynamicDescriptorAllocator = nullptr);
 
         DynamicAllocation AllocateDynamicSpace(size_t sizeInBytes);
         

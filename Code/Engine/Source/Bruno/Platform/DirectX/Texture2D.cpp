@@ -64,7 +64,7 @@ namespace Bruno
             nullptr, 
             IID_PPV_ARGS(&m_resource)
         ));
-        SetCurrentState(ResourceState::RenderTarget);
+        SetCurrentState(ResourceState::Common);
         
         // Subir los datos asíncronamente usando nuestro motor DMA
         D3D12_SUBRESOURCE_DATA subresourceData{};

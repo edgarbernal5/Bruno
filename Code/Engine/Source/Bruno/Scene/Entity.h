@@ -14,8 +14,9 @@ namespace Bruno
 		Entity(entt::entity handle, Scene* scene) : m_entityHandle(handle), m_scene(scene) { }
 		~Entity() = default;
 
-		operator uint32_t () const { return static_cast<uint32_t>(m_entityHandle); }
-		operator bool() const;
+		explicit operator uint32_t () const { return static_cast<uint32_t>(m_entityHandle); }
+		explicit operator entt::entity() const noexcept { return m_entityHandle; }
+		explicit operator bool() const;
 
 		bool operator==(const Entity& other) const
 		{
@@ -39,6 +40,12 @@ namespace Bruno
 		template<typename T>
 		const T& GetComponent() const;
 
+		template<typename T>
+		T* TryGetComponent() noexcept;
+		
+		template<typename T>
+		const T* TryGetComponent() const noexcept;
+		
 		template<typename... T>
 		bool HasComponent();
 
@@ -48,12 +55,18 @@ namespace Bruno
 		template<typename T, typename... Func>
 		void Patch(Func &&...func) const;
 		
+		template<typename T>
+		size_t RemoveComponent() const;
 		
-		UUID GetUUID() const;
-		Entity GetParent() const;
+		[[nodiscard]] UUID GetUUID() const;
+		
+		[[nodiscard]] Entity GetParent() const;
 		void SetParent(Entity parent);
-
-		entt::entity GetEntityHandle() const { return m_entityHandle; }
+		const std::wstring& GetName() const;
+		
+		[[nodiscard]] entt::entity GetEntityHandle() const { return m_entityHandle; }
+		[[nodiscard]] Scene* GetScene() const noexcept { return m_scene; }
+		
 	private:
 		entt::entity m_entityHandle{ entt::null };
 		Scene* m_scene{ nullptr };

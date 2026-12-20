@@ -2,6 +2,7 @@
 #include "ModelImporter.h"
 
 #include "Berta/Core/Base.h"
+#include "Bruno/Content/Serialization/Models/EnumTypes.h"
 #include "Bruno/Core/StringHelpers.h"
 #include "Bruno/Renderer/Materials/Material.h"
 
@@ -28,7 +29,7 @@ namespace Bruno
 
 		importer.SetPropertyInteger(AI_CONFIG_PP_FD_REMOVE, true);
 
-		auto assetFilename = context.GetAbsolutePath(metadata.Filename);
+		auto assetFilename = context.GetAbsolutePath(metadata.FilePath);
 		const aiScene* aiScene = importer.ReadFile(WStringToString(assetFilename), flags);
 		if (aiScene == nullptr)
 		{
@@ -39,7 +40,6 @@ namespace Bruno
 		if (aiScene->HasMaterials())
 		{
 			std::filesystem::path directory = assetFilename;
-
 			ProcessMaterials(aiScene, directory.parent_path(), materials, context);
 		}
 
@@ -85,6 +85,46 @@ namespace Bruno
 			{
 				Math::BoundingBox::CreateMerged(modelAABB, modelAABB, transformedSubmeshAABB);
 			}
+		}
+		
+		// COCINAR MDL1 A DISCO MIENTRAS vertices E indices SIGUEN EN MEMORIA LOCAL
+		ModelPayloadData cookDesc{};
+		cookDesc.Name = metadata.FilePath.stem().string();
+		cookDesc.VertexStride = sizeof(ModelVertex);
+		cookDesc.VertexCount = static_cast<uint32_t>(vertices.size());
+		cookDesc.Use16BitIndices = false;
+		cookDesc.VertexBytes = std::span<const uint8_t>(
+			reinterpret_cast<const uint8_t*>(vertices.data()),
+			vertices.size() * sizeof(ModelVertex));
+		cookDesc.IndexBytes = std::span<const uint8_t>(
+			reinterpret_cast<const uint8_t*>(indices.data()),
+			indices.size() * sizeof(uint32_t));
+		
+		// Rellenar cookDesc.Submeshes (con material->GetHandle()) y cookDesc.Nodes...
+		for (size_t i = 0; i < meshes.size(); ++i)
+		{
+			SubmeshPayloadData sub{};
+			sub.BaseVertex = meshes[i]->GetBaseVertex();
+			sub.BaseIndex = meshes[i]->GetBaseIndex();
+			sub.IndexCount = meshes[i]->GetIndexCount();
+			sub.VertexCount = meshes[i]->GetVertexCount();
+			sub.MaterialHandle = (meshes[i]->GetMaterialIndex() < materials.size())
+				? materials[meshes[i]->GetMaterialIndex()]->GetHandle()
+				: AssetHandle{ 0 };
+			cookDesc.Submeshes.push_back(sub);
+		}
+		
+		std::vector<uint8_t> mdlPayload;
+		if (SerializeModelPayloadData(cookDesc, mdlPayload))
+		{
+			context.StoreCookedPayload(
+				metadata.Handle,
+				AssetType::Model,
+				AssetCookVersions::Model,
+				metadata.SourceHash,
+				/*preferCompression=*/true,
+				mdlPayload
+			);
 		}
 		
 		std::wstring name = Berta::StringUtils::UTF8ToWide(aiScene->mName.C_Str());
@@ -335,6 +375,12 @@ namespace Bruno
 					newLight.LocalPosition = Math::Vector3 { aiLight->mPosition.x, aiLight->mPosition.y, aiLight->mPosition.z };
 					newLight.LocalRotation = Math::Quaternion::Identity; 
 				}
+			}
+			else if (aiLight->mType == aiLightSource_POINT)
+			{
+			}
+			else if (aiLight->mType == aiLightSource_SPOT)
+			{
 			}
 		}
 	}

@@ -39,7 +39,11 @@ namespace Bruno
 
     inline void AppendBytes(std::vector<uint8_t>& dst, const void* src, size_t size)
     {
-        if (!src || size == 0) return;
+        if (!src || size == 0)
+        {
+            return;
+        }
+        
         size_t pos = dst.size();
         dst.resize(pos + size);
         std::memcpy(dst.data() + pos, src, size);
@@ -54,7 +58,11 @@ namespace Bruno
 
         bool ReadUint32(uint32_t& out)
         {
-            if (Offset + sizeof(uint32_t) > Size) return false;
+            if (Offset + sizeof(uint32_t) > Size)
+            {
+                return false;
+            }
+            
             std::memcpy(&out, Data + Offset, sizeof(uint32_t));
             Offset += sizeof(uint32_t);
             return true;
@@ -62,7 +70,11 @@ namespace Bruno
 
         bool ReadUint64(uint64_t& out)
         {
-            if (Offset + sizeof(uint64_t) > Size) return false;
+            if (Offset + sizeof(uint64_t) > Size)
+            {
+                return false;
+            }
+            
             std::memcpy(&out, Data + Offset, sizeof(uint64_t));
             Offset += sizeof(uint64_t);
             return true;
@@ -70,7 +82,11 @@ namespace Bruno
 
         bool ReadBytes(void* dst, size_t count)
         {
-            if (Offset + count > Size) return false;
+            if (Offset + count > Size)
+            {
+                return false;
+            }
+            
             if (count > 0)
             {
                 std::memcpy(dst, Data + Offset, count);

@@ -9,6 +9,11 @@ namespace Bruno
 	{
 	public:
 		TextureImporter() = default;
+		
+		AssetType GetAssetType() const override { return AssetType::Texture; }
+		
+		std::span<const std::wstring_view> GetSupportedExtensions() const override;
+		
 		bool TryImport(const AssetMetadata& metadata, AssetImporterContext& context, std::shared_ptr<Asset>& outputAsset) override;
 
 	private:

@@ -65,6 +65,10 @@ namespace Bruno
 		float Intensity{ 1.0f };
 		Math::Vector3 Direction{ 0.0f, -1.0f, 0.0f };
 		
+		float Radius{ 10.0f };
+		float InnerAngle{ 15.0f };
+		float OuterAngle{ 45.0f };
+		
 		std::wstring NodeName;
 		Math::Vector3 LocalPosition;
 		Math::Quaternion LocalRotation;
@@ -94,13 +98,13 @@ namespace Bruno
 		const std::shared_ptr<IndexBuffer>& GetIndexBuffer() const { return m_indexBuffer; }
 		const std::shared_ptr<VertexBuffer>& GetVertexBuffer() const { return m_vertexBuffer; }
 
-		void SetIndexBuffer(std::shared_ptr<IndexBuffer> buffer);
-		void SetVertexBuffer(std::shared_ptr<VertexBuffer> buffer);
+		void SetIndexBuffer(const std::shared_ptr<IndexBuffer>& buffer);
+		void SetVertexBuffer(const std::shared_ptr<VertexBuffer>& buffer);
 
-		const std::vector<std::shared_ptr<Mesh>>& GetMeshes() { return m_meshes; }
+		const std::vector<std::shared_ptr<Mesh>>& GetMeshes() const { return m_meshes; }
 		std::shared_ptr<Material>& GetMaterial(uint32_t materialIndex);
-		std::vector<std::shared_ptr<Material>>& GetMaterials() { return m_materials; }
-		std::vector<ModelLight>& GetLights() { return m_modelLights; }
+		const std::vector<std::shared_ptr<Material>>& GetMaterials() const { return m_materials; }
+		const std::vector<ModelLight>& GetLights() const { return m_modelLights; }
 
 		const ModelNode& GetRootNode() const { return m_modelNodes[0]; }
 		const std::vector<ModelNode>& GetNodes() const { return m_modelNodes; }
@@ -108,6 +112,10 @@ namespace Bruno
 		
 		const std::wstring& GetName() const { return m_name; }
 		void SetName(const std::wstring& name) { m_name = name; }
+		
+		[[nodiscard]] const std::vector<ModelVertex>& GetVertices() const { return m_vertices; }
+		[[nodiscard]] const std::vector<uint32_t>& GetIndices() const { return m_indices; }
+		[[nodiscard]] uint32_t GetIndexElementSizeBytes() const { return sizeof(uint32_t); } // O según formato del IB
 		
 	private:
 		std::vector<std::shared_ptr<Material>> m_materials;
@@ -138,7 +146,7 @@ namespace Bruno
 		uint32_t GetMaterialIndex() const { return m_materialIndex; }
 		const Math::BoundingBox& GetBoundingBox() const { return m_bBox; }
 		const Math::Matrix& GetTransform() const { return m_transform; }
-
+		
 		void SetNodeName(const std::wstring& nodename) { m_nodeName = nodename; }
 		void SetTransform(const Math::Matrix& transform) { m_transform = transform; }
 		void SetLocalTransform(const Math::Matrix& transform) { m_localTransform = transform; }

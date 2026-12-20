@@ -20,8 +20,10 @@
 
 namespace Bruno
 {
-    GraphicsContext::GraphicsContext(GraphicsDevice& device, ID3D12GraphicsCommandList* commandList, ID3D12CommandAllocator* allocator, LinearAllocator* dynamicAllocator) : 
-        CommandContext(device, D3D12_COMMAND_LIST_TYPE_DIRECT, commandList, allocator), m_dynamicAllocator(dynamicAllocator)
+    GraphicsContext::GraphicsContext(GraphicsDevice& device, ID3D12GraphicsCommandList* commandList, ID3D12CommandAllocator* allocator, LinearAllocator* dynamicAllocator, DynamicDescriptorAllocator* dynamicDescriptorAllocator) : 
+        CommandContext(device, D3D12_COMMAND_LIST_TYPE_DIRECT, commandList, allocator), 
+        m_dynamicAllocator(dynamicAllocator),
+        m_dynamicDescriptorAllocator(dynamicDescriptorAllocator)
     {
     }
     
