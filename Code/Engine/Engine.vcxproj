@@ -115,6 +115,8 @@
     <ClInclude Include="Source\Bruno\Content\Serialization\Models\EnumTypes.h" />
     <ClInclude Include="Source\Bruno\Content\Serialization\ShaderPayloadSerializer.h" />
     <ClInclude Include="Source\Bruno\Content\Serialization\Texture2DPayloadSerializer.h" />
+    <ClInclude Include="Source\Bruno\Content\Serialization\TextureSerialization.h" />
+    <ClInclude Include="Source\Bruno\Core\BinaryStream.h" />
     <ClInclude Include="Source\Bruno\Core\Events\Event.h" />
     <ClInclude Include="Source\Bruno\Content\AssetExtensions.h" />
     <ClInclude Include="Source\Bruno\Content\AssetManager.h" />
@@ -243,6 +245,8 @@
     <ClCompile Include="Source\Bruno\Content\Serialization\ModelPayloadSerializer.cpp" />
     <ClCompile Include="Source\Bruno\Content\Serialization\ShaderPayloadSerializer.cpp" />
     <ClCompile Include="Source\Bruno\Content\Serialization\Texture2DPayloadSerializer.cpp" />
+    <ClCompile Include="Source\Bruno\Content\Serialization\TextureSerialization.cpp" />
+    <ClCompile Include="Source\Bruno\Core\BinaryStream.cpp" />
     <ClCompile Include="Source\Bruno\Core\JobSystem.cpp" />
     <ClCompile Include="Source\Bruno\Core\ScopedCpuTimer.cpp" />
     <ClCompile Include="Source\Bruno\Core\UUID.cpp" />

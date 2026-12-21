@@ -1,5 +1,4 @@
-﻿// AssetRegistry.cpp
-#include "brpch.h"
+﻿#include "brpch.h"
 #include "AssetRegistry.h"
 
 #include "AssetHasher.h"

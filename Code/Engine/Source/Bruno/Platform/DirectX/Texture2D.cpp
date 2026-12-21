@@ -85,4 +85,8 @@ namespace Bruno
 
         nativeDevice->CreateShaderResourceView(m_resource.Get(), &srvDesc, m_srvAllocation.CPU);
     }
+
+    Texture2D::Texture2D(GraphicsDevice& device, UploadContext& uploadContext, DescriptorAllocator& srvAllocator, const TexturePayloadData& payload)
+    {
+    }
 }

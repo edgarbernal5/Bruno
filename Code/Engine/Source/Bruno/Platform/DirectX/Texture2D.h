@@ -10,6 +10,7 @@
 
 namespace Bruno 
 {
+    struct TexturePayloadData;
     enum class TextureFormat;
     class UploadContext;
     
