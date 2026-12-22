@@ -3,10 +3,13 @@
 
 #include <filesystem>
 
+#include "Bruno/Content/AssetHasher.h"
+#include "Bruno/Content/CookedCache.h"
 #include "Bruno/Content/Packaging/PakWriter.h"
 #include "Bruno/Content/Serialization/EnumTypes.h"
 #include "Bruno/Content/Serialization/MaterialPayloadSerializer.h"
 #include "Bruno/Content/Serialization/ModelPayloadSerializer.h"
+#include "Bruno/Content/Serialization/SceneSerialization.h"
 #include "Bruno/Content/Serialization/ShaderPayloadSerializer.h"
 #include "Bruno/Content/Serialization/Texture2DPayloadSerializer.h"
 #include "Bruno/Core/JobSystem.h"
@@ -41,11 +44,6 @@ namespace Bruno
 	{
 		m_importerManager.Initialize();
 		
-		m_payloadSerializers.Emplace<MaterialPayloadSerializer>();
-		m_payloadSerializers.Emplace<ModelPayloadSerializer>();
-		m_payloadSerializers.Emplace<ShaderPayloadSerializer>();
-		m_payloadSerializers.Emplace<Texture2DPayloadSerializer>();
-		
 		// 1. Cargar handles previos ANTES de escanear disco
 		m_registry.LoadFromDisk();
 
@@ -64,7 +62,7 @@ namespace Bruno
 		m_registry.SaveToDisk();
 	}
 	
-	void EditorAssetManager::AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset)
+	/*void EditorAssetManager::AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset)
 	{
 		if (!asset)
 		{
@@ -106,16 +104,7 @@ namespace Bruno
 		m_assetTable[handle] = metadata;
 		m_memoryAssets[handle] = std::move(asset);
 		
-		/*
-		AssetMetadata metadata;
-		metadata.Handle = asset->GetHandle();
-		metadata.IsLoaded = true;
-		metadata.Type = asset->GetAssetType();
-		metadata.IsMemoryOnly = true;
-		m_assetTable[metadata.Handle] = metadata;
-
-		m_memoryAssets[metadata.Handle] = asset;*/
-	}
+	}*/
 
 	std::shared_ptr<Asset> EditorAssetManager::GetAssetRaw(const AssetHandle& assetHandle)
 	{
@@ -166,7 +155,7 @@ namespace Bruno
 		}
 
 		std::shared_ptr<Asset> asset = nullptr;
-		AssetImporterContext context(*this, metadata.Handle); // Ver paso 4
+		AssetImporterContext context(*this, metadata.Handle);
 		if (!m_importerManager.TryImport(metadata, context, asset) || !asset)
 		{
 			return nullptr;
@@ -186,28 +175,14 @@ namespace Bruno
 		return absolutePath;
 	}
 
-	AssetMetadata& EditorAssetManager::GetMetadata(const AssetHandle& handle)
+	const AssetMetadata& EditorAssetManager::GetMetadata(const AssetHandle& handle)
 	{
-		if (m_assetTable.Contains(handle))
-		{
-			return m_assetTable[handle];
-		}
-
-		return g_nullMetadata;
+		return m_registry.GetMetadata(handle);
 	}
 
 	const AssetMetadata& EditorAssetManager::GetMetadata(const std::wstring& filename)
 	{
-		std::filesystem::path relativePath = std::filesystem::relative(filename, m_projectPath);
-
-		for (auto& [handle, metadata] : m_assetTable)
-		{
-			if (metadata.Filename == relativePath)
-			{
-				return metadata;
-			}
-		}
-		return g_nullMetadata;
+		return m_registry.GetMetadata(filename);
 	}
 
 	AssetHandle EditorAssetManager::ImportAsset(const std::wstring& filename)
@@ -255,72 +230,45 @@ namespace Bruno
 		}
 		return newHandle;
 	}
-	
-	bool EditorAssetManager::BakePak(const std::wstring& outputPakPath)
+
+	void EditorAssetManager::RegisterSubAssetInstance(AssetHandle parentHandle, std::string_view subAssetKey, const std::shared_ptr<Asset>& asset)
 	{
-		PakWriter writer(outputPakPath);
-		if (!writer.Begin())
+		if (!asset || parentHandle == 0)
 		{
-			return false;
+			return;
 		}
 
-		std::shared_lock<std::shared_mutex> lock(m_assetMutex);
-		for (const auto& [handle, metadata] : m_assetTable)
-		{
-			if (metadata.IsMemoryOnly)
-			{
-				continue;
-			}
+		const AssetHandle subHandle = m_registry.GetOrCreateSubAssetHandle(
+			parentHandle,
+			subAssetKey,
+			asset->GetAssetType());
 
-			// Asegura tener el asset cargado/importado para serializar su payload binario
-			std::shared_ptr<Asset> asset = GetAssetRaw(handle);
-			if (!asset)
-			{
-				continue;
-			}
-
-			AssetSerializeOptions options{};
-			PakBakeItem item{};
-			item.Handle = static_cast<uint64_t>(handle);
-			item.AssetTypeId = static_cast<uint32_t>(metadata.Type);
-			
-			// Serializa el asset a bytes crudos listos para DeserializeAsset en RuntimeAssetManager
-			if (!SerializeAssetToPayload(*asset, item.RawPayload, options))
-			{
-				return false;
-			}
-			
-			// Texturas ya comprimidas (ej. DDS/BCn) suelen ganar poco o nada con zlib
-			//const bool isAlreadyCompressedTexture = (metadata.Type == AssetType::Texture);
-			//item.PreferCompression = !isAlreadyCompressedTexture;
-			
-			item.PreferCompression = options.PreferCompression;
-			item.EntryFlags = options.EntryFlags;
-			
-			if (!writer.AppendItem(item))
-			{
-				return false;
-			}
-		}
-
-		return writer.Finalize();
+		asset->SetHandle(subHandle);
+		m_loadedAssets[subHandle] = asset;
+		m_registry.SetLoadedState(subHandle, true);
 	}
 
-	std::shared_ptr<Scene> EditorAssetManager::LoadSceneFromDisk(const std::wstring& scenePathInAssets,
-		std::vector<AssetHandle>* outPipelineShaderHandles)
+	void EditorAssetManager::UpdateSourceHash(const AssetHandle& assetHandle, uint64_t sourceHash)
 	{
-		const std::filesystem::path relativePath = NormalizeToAssetsRelativePath(scenePathInAssets);
-	    if (relativePath.empty())
+		//m_registry.UpdateSourceInfo()
+	}
+
+	std::shared_ptr<Scene> EditorAssetManager::LoadSceneFromDisk(const std::wstring& scenePathInAssets, std::vector<AssetHandle>* outPipelineShaderHandles)
+	{
+		//const std::filesystem::path relativePath = NormalizeToAssetsRelativePath(scenePathInAssets);
+		std::filesystem::path relativePath = std::filesystem::relative(scenePathInAssets, m_projectPath).lexically_normal();
+		
+		if (relativePath.empty())
 	    {
-	        BT_CORE_ERROR("LoadSceneFromDisk: Ruta inválida o fuera de Assets/: {}", scenePathInAssets.string());
+	        //BT_CORE_ERROR("LoadSceneFromDisk: Ruta inválida o fuera de Assets/: {}", scenePathInAssets.string());
 	        return nullptr;
 	    }
 
-	    const std::filesystem::path fullDiskPath = m_assetsRootDirectory / relativePath;
+	    const std::filesystem::path fullDiskPath = m_projectPath / relativePath;
 	    std::error_code ec;
 	    if (!std::filesystem::exists(fullDiskPath, ec))
 	    {
-	        BT_CORE_ERROR("LoadSceneFromDisk: No existe el archivo de escena: {}", fullDiskPath.string());
+	        //BT_CORE_ERROR("LoadSceneFromDisk: No existe el archivo de escena: {}", fullDiskPath.string());
 	        return nullptr;
 	    }
 
@@ -366,7 +314,7 @@ namespace Bruno
 
 	    if (!DeserializeSceneFromPayload(sceneBytes, *loadedScene, *this, outPipelineShaderHandles))
 	    {
-	        BT_CORE_ERROR("LoadSceneFromDisk: Fallo al deserializar payload SCN1 en {}", relativePath.string());
+	        //BT_CORE_ERROR("LoadSceneFromDisk: Fallo al deserializar payload SCN1 en {}", relativePath.string());
 	        return nullptr;
 	    }
 
@@ -388,14 +336,14 @@ namespace Bruno
 	    {
 	        if (targetPathInAssets.empty())
 	        {
-	            BT_CORE_ERROR("SaveSceneToDisk: Se requiere una ruta destino para una escena nueva.");
+	            //BT_CORE_ERROR("SaveSceneToDisk: Se requiere una ruta destino para una escena nueva.");
 	            return false;
 	        }
-
-	        relativeAssetPath = NormalizeToAssetsRelativePath(targetPathInAssets);
+	    	
+	    	relativeAssetPath = std::filesystem::relative(targetPathInAssets, m_projectPath).lexically_normal();
 	        if (relativeAssetPath.empty())
 	        {
-	            BT_CORE_ERROR("SaveSceneToDisk: La ruta debe estar dentro de la carpeta Assets/.");
+	            //("SaveSceneToDisk: La ruta debe estar dentro de la carpeta Assets/.");
 	            return false;
 	        }
 
@@ -418,7 +366,7 @@ namespace Bruno
 	        const AssetMetadata* meta = m_registry.GetMetadata(sceneHandle);
 	        if (!meta)
 	        {
-	            BT_CORE_ERROR("SaveSceneToDisk: AssetHandle {} no encontrado en AssetRegistry.", static_cast<uint64_t>(sceneHandle));
+	            //BT_CORE_ERROR("SaveSceneToDisk: AssetHandle {} no encontrado en AssetRegistry.", static_cast<uint64_t>(sceneHandle));
 	            return false;
 	        }
 	        relativeAssetPath = meta->FilePath;
@@ -636,27 +584,5 @@ namespace Bruno
 				ImportAsset(entry.path());
 			}
 		}
-	}
-
-	AssetType EditorAssetManager::GetAssetTypeByExtension(const std::string& fileExtension)
-	{
-		auto it = g_AssetExtensionMap.find(fileExtension);
-		if (it != g_AssetExtensionMap.end())
-		{
-			return it->second;
-		}
-
-		return AssetType::None;
-	}
-
-	bool EditorAssetManager::SerializeAssetToPayload(const Asset& asset, std::vector<uint8_t>& outPayload, AssetSerializeOptions& outOptions) const
-	{
-		const IAssetPayloadSerializer* serializer = m_payloadSerializers.Find(asset.GetAssetType());
-		if (!serializer)
-		{
-			return false;
-		}
-
-		return serializer->Serialize(asset, outPayload, outOptions);
 	}
 }

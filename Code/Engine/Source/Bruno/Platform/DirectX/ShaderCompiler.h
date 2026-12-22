@@ -7,7 +7,15 @@
 
 namespace Bruno
 {
-    class ShaderCompiler {
+    struct ShaderCompileResult
+    {
+        Microsoft::WRL::ComPtr<IDxcBlob> Bytecode;
+        std::vector<std::filesystem::path> IncludedFiles;
+        bool Success = false;
+    };
+    
+    class ShaderCompiler
+    {
     public:
         ShaderCompiler();
         ~ShaderCompiler() = default;
@@ -16,6 +24,11 @@ namespace Bruno
             std::wstring_view filePath,
             std::wstring_view entryPoint,
             std::wstring_view targetProfile); // ej: L"vs_6_0" o L"ps_6_0"
+        
+        ShaderCompileResult CompileFromFileWithDependencies(
+            const std::filesystem::path& filePath,
+            std::wstring_view entryPoint,
+            std::wstring_view profile) const;
 
     private:
         Microsoft::WRL::ComPtr<IDxcUtils> m_utils;

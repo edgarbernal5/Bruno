@@ -19,28 +19,32 @@ namespace Bruno
         return seed;
     }
 
-    ShaderProgram::ShaderProgram(ShaderStage stage, Microsoft::WRL::ComPtr<IDxcBlob> byteCode) :
+    ShaderProgram::ShaderProgram(ShaderStage stage, Microsoft::WRL::ComPtr<IDxcBlob> byteCode,
+        std::string entryPoint,
+        std::wstring profile,
+        std::wstring sourcePath,
+        uint64_t compileHash) :
         m_stage(stage),
-        m_byteCode(std::move(byteCode))
+        m_byteCode(std::move(byteCode)),
+        m_entryPoint(std::move(entryPoint)), 
+        m_profile(std::move(profile)),
+        m_sourcePath(std::move(sourcePath)),
+        m_compileHash(compileHash)
     {
     }
 
-    ShaderProgram::ShaderProgram(const std::wstring& profile, Microsoft::WRL::ComPtr<IDxcBlob> byteCode) :
-        m_byteCode(std::move(byteCode))
-    {
-        if (profile._Starts_with(L"vs_"))
-        {
-            m_stage = ShaderStage::Vertex;
-        }
-        else if (profile._Starts_with(L"ps_"))
-        {
-            m_stage = ShaderStage::Pixel;
-        }
-    }
-
-    ShaderProgram::ShaderProgram(ShaderStage stage, std::vector<uint8_t>&& precompiledBytecode): 
+    ShaderProgram::ShaderProgram(ShaderStage stage,
+            std::vector<uint8_t>&& precompiledBytecode,
+            std::string entryPoint,
+            std::wstring profile,
+            std::wstring sourcePath,
+            uint64_t compileHash) :
         m_stage(stage),
-        m_rawBytecode(std::move(precompiledBytecode))
+        m_rawBytecode(std::move(precompiledBytecode)),
+        m_entryPoint(std::move(entryPoint)), 
+        m_profile(std::move(profile)),
+        m_sourcePath(std::move(sourcePath)),
+        m_compileHash(compileHash)
     {
     }
     

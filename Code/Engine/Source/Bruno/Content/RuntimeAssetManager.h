@@ -19,7 +19,6 @@ namespace Bruno
         RuntimeAssetManager(const std::wstring& pakFilePath);
         ~RuntimeAssetManager() override = default;
         
-        void AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset) override;
         std::shared_ptr<Asset> GetAssetRaw(const AssetHandle& assetHandle) override;
         
         void RegisterDeserializer(AssetType type, AssetDeserializerFn fn)

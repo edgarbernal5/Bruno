@@ -112,7 +112,7 @@ namespace Bruno
         Always
     };
     
-    enum class TextureFormat
+    enum class TextureFormat : uint32_t
     {
         Unknown,
         // Formatos de Color estándar

@@ -6,7 +6,7 @@
 
 namespace Bruno
 {
-	inline static std::unordered_map<std::string, AssetType> g_AssetExtensionMap =
+	/*inline static std::unordered_map<std::string, AssetType> g_AssetExtensionMap =
 	{
 		{ ".fbx", AssetType::Model },
 		{ ".x", AssetType::Model },
@@ -17,5 +17,5 @@ namespace Bruno
 		{ ".png", AssetType::Texture },
 		{ ".jpg", AssetType::Texture },
 		{ ".jpeg", AssetType::Texture }
-	};
+	};*/
 }

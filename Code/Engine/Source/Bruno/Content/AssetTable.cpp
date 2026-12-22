@@ -8,6 +8,16 @@ namespace Bruno
 		return m_assetTable[handle];
 	}
 
+	AssetMetadata& AssetTable::At(const AssetHandle& handle)
+	{
+		return m_assetTable.at(handle);
+	}
+
+	const AssetMetadata& AssetTable::At(const AssetHandle& handle) const
+	{
+		return m_assetTable.at(handle);
+	}
+
 	AssetMetadata& AssetTable::Get(const AssetHandle& handle)
 	{
 		return m_assetTable[handle];

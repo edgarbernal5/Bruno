@@ -1,5 +1,7 @@
 #pragma once
 
+#include <filesystem>
+
 #include "Content/AssetImporter.h"
 #include "Content/AssetImporterContext.h"
 
@@ -19,8 +21,9 @@ namespace Bruno
 		
 		bool TryImport(const AssetMetadata& metadata, AssetImporterContext& context, std::shared_ptr<Asset>& outputAsset) override;
 
+		ScenePayloadPtr ImportPayload(const AssetMetadata& metadata, AssetImporterContext& context) const;
 	private:
-		
+		static bool ReadBinaryFile(const std::filesystem::path& absolutePath, ScenePayload& outBytes);
 	};
 }
 

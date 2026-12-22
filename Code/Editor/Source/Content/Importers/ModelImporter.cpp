@@ -2,6 +2,8 @@
 #include "ModelImporter.h"
 
 #include "Berta/Core/Base.h"
+#include "Bruno/Content/AssetRegistry.h"
+#include "Bruno/Content/CookedCache.h"
 #include "Bruno/Content/Serialization/Models/EnumTypes.h"
 #include "Bruno/Core/StringHelpers.h"
 #include "Bruno/Renderer/Materials/Material.h"
@@ -29,7 +31,7 @@ namespace Bruno
 
 		importer.SetPropertyInteger(AI_CONFIG_PP_FD_REMOVE, true);
 
-		auto assetFilename = context.GetAbsolutePath(metadata.FilePath);
+		auto assetFilename = context.GetAbsolutePath(metadata.Filename);
 		const aiScene* aiScene = importer.ReadFile(WStringToString(assetFilename), flags);
 		if (aiScene == nullptr)
 		{
@@ -245,6 +247,8 @@ namespace Bruno
 
 	void ModelImporter::ProcessMaterials(const aiScene* aiScene, const std::wstring& directory, std::vector<std::shared_ptr<Material>>& materials, AssetImporterContext& context)
 	{
+		std::unordered_map<std::string, uint32_t> nameOccurrences;
+		
 		for (uint32_t i = 0; i < aiScene->mNumMaterials; i++)
 		{
 			aiMaterial* aiMaterial = aiScene->mMaterials[i];
@@ -256,9 +260,18 @@ namespace Bruno
 
 			ProcessTexturesForMaterial(*materialContent, aiMaterial, directory, context);
 
-			context.AddMemoryOnlyAsset(materialContent);//TODO: HACK
+			// Clave estable y sin colisiones si Assimp devuelve nombres vacíos o repetidos
+			std::string baseName = materialContent->Name.empty()
+				? ("material_" + std::to_string(i))
+				: AssetRegistry::NormalizeSubAssetKey(materialContent->Name);
+			
+			const uint32_t occurrence = nameOccurrences[baseName]++;
+			const std::string subAssetKey = (occurrence == 0)
+				? ("mat:" + baseName)
+				: ("mat:" + baseName + "#" + std::to_string(occurrence));
 
-			materials.emplace_back(materialContent);
+			context.RegisterSubAsset(subAssetKey, materialContent);
+			materials.emplace_back(std::move(materialContent));
 		}
 	}
 

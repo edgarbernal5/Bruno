@@ -40,9 +40,7 @@ namespace Bruno
     }
 
     // Para shaders HLSL: combina el hash del archivo principal + todos sus #include
-    inline uint64_t ComputeShaderDependencyHash(
-        const std::filesystem::path& mainHlslPath,
-        const std::vector<std::filesystem::path>& includedFiles)
+    inline uint64_t ComputeShaderDependencyHash(const std::filesystem::path& mainHlslPath, const std::vector<std::filesystem::path>& includedFiles)
     {
         uint64_t hash = ComputeFileContentHash(mainHlslPath);
         for (const auto& inc : includedFiles)

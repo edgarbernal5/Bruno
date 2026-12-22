@@ -5,7 +5,7 @@
 
 namespace Bruno
 {
-	class TextureImporter : public AbstractAssetImporter
+	class TextureImporter final : public AbstractAssetImporter
 	{
 	public:
 		TextureImporter() = default;

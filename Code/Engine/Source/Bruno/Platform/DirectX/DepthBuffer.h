@@ -8,7 +8,7 @@
 
 namespace Bruno
 {
-    enum class TextureFormat;
+    enum class TextureFormat : uint32_t;
     class GraphicsDevice;
     
     class DepthBuffer : public Texture2D

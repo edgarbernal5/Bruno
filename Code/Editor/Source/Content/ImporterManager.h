@@ -9,6 +9,8 @@
 #include <unordered_map>
 #include <memory>
 
+#include "Importers/SceneImporter.h"
+
 namespace Bruno
 {
 	class ImporterManager
@@ -25,7 +27,10 @@ namespace Bruno
 		AssetType GetAssetTypeByExtension(std::wstring_view extension) const;
 		
 		bool TryImport(const AssetMetadata& metadata, AssetImporterContext& context, std::shared_ptr<Asset>& outputAsset);
-
+		
+		// Vía directa y sin casting para cargar blueprints binarios SCN1
+		ScenePayloadPtr TryImportScenePayload(const AssetMetadata& metadata, AssetImporterContext& context) const;
+		
 	private:
 		template <typename TImporter, typename... TArgs>
 		void RegisterImporter(TArgs&&... args)
@@ -48,5 +53,8 @@ namespace Bruno
 		
 		std::unordered_map<AssetType, std::unique_ptr<AbstractAssetImporter>> m_importers;
 		std::unordered_map<std::wstring, AssetType> m_extensionMap;
+		
+		// Puntero no-propietario para acceso directo O(1) desde TryImportScenePayload
+		const SceneImporter* m_sceneImporter = nullptr;
 	};
 }

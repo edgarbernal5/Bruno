@@ -19,7 +19,7 @@ namespace Bruno
 		AssetType Type = AssetType::None;
 		AssetEntryKind EntryKind = AssetEntryKind::DiskAsset;
 		AssetHandle ParentHandle = 0;        // Solo si EntryKind == SubAsset
-		std::filesystem::path FilePath;               // Ruta relativa normalizada (si tu rama ya usa FilePath, unificar aquí)
+		std::wstring Filename;               // Ruta relativa normalizada (si tu rama ya usa FilePath, unificar aquí)
 		std::string SubAssetKey;             // Ej: "mat:brick_wall" (solo si EntryKind == SubAsset)
 		uint64_t FileSize = 0;
 		int64_t LastWriteTimeTicks = 0;

@@ -28,6 +28,7 @@ namespace Bruno
 		[[nodiscard]] ResourceState GetCurrentState() const { return m_currentState; }
 		void SetCurrentState(ResourceState state) { m_currentState = state; }
 		
+		void SetName(const std::wstring& name) { m_name = name; }
 		[[nodiscard]] const std::wstring& GetName() const { return m_name; }
 		
 		[[nodiscard]] ID3D12Resource* GetNativeResource() const { return m_resource.Get(); }

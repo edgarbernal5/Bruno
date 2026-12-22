@@ -8,7 +8,7 @@ namespace Bruno
 	{
 		None = 0,
 		Model,
-		Texture,
+		Texture2D,
 		Material,
 		Shader,
 		Scene
@@ -22,8 +22,8 @@ namespace Bruno
 			return "None";
 		case Bruno::AssetType::Model:
 			return "Model";
-		case Bruno::AssetType::Texture:
-			return "Texture";
+		case Bruno::AssetType::Texture2D:
+			return "Texture2D";
 		case Bruno::AssetType::Material:
 			return "Material";
 		case Bruno::AssetType::Shader:

@@ -14,6 +14,8 @@ namespace Bruno
 		auto end() const { return m_assetTable.cend(); }
 
 		AssetMetadata& operator[](const AssetHandle& handle);
+		AssetMetadata& At(const AssetHandle& handle);
+		const AssetMetadata& At(const AssetHandle& handle) const;
 		AssetMetadata& Get(const AssetHandle& handle);
 		const AssetMetadata& Get(const AssetHandle& handle) const;
 

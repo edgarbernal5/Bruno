@@ -3,6 +3,7 @@
 
 #include "AssetImporter.h"
 #include "Importers/ModelImporter.h"
+#include "Importers/ShaderImporter.h"
 #include "Importers/TextureImporter.h"
 
 namespace Bruno
@@ -11,17 +12,17 @@ namespace Bruno
 	{
 		m_importers.clear();
 		m_extensionMap.clear();
-		//m_sceneImporter = nullptr;
+		m_sceneImporter = nullptr;
 
 		RegisterImporter<ModelImporter>();
-		// RegisterImporter<TextureImporter>();
-		// RegisterImporter<ShaderImporter>();
+		RegisterImporter<TextureImporter>();
+		RegisterImporter<ShaderImporter>();
 
-		/*RegisterImporter<SceneImporter>();
+		RegisterImporter<SceneImporter>();
 		if (auto it = m_importers.find(AssetType::Scene); it != m_importers.end())
 		{
 			m_sceneImporter = static_cast<const SceneImporter*>(it->second.get());
-		}*/
+		}
 	}
 
 	AssetType ImporterManager::GetAssetTypeByExtension(std::wstring_view extension) const
@@ -45,6 +46,16 @@ namespace Bruno
 		}
 
 		return it->second->TryImport(metadata, context, outputAsset);
+	}
+
+	ScenePayloadPtr ImporterManager::TryImportScenePayload(const AssetMetadata& metadata, AssetImporterContext& context) const
+	{
+		if (!m_sceneImporter || metadata.Type != AssetType::Scene)
+		{
+			return nullptr;
+		}
+
+		return m_sceneImporter->ImportPayload(metadata, context);
 	}
 
 	std::wstring ImporterManager::NormalizeExtension(std::wstring_view extension)

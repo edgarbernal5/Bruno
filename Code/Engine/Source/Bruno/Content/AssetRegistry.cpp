@@ -2,7 +2,6 @@
 #include "AssetRegistry.h"
 
 #include "AssetHasher.h"
-#include "BinaryStream.h"
 
 #include <algorithm>
 #include <array>
@@ -10,6 +9,7 @@
 #include <fstream>
 
 #include "Berta/Core/Log.h"
+#include "Bruno/Core/BinaryStream.h"
 #include "Bruno/Core/StringHelpers.h"
 
 #ifdef _WIN32
@@ -116,14 +116,14 @@ namespace Bruno
         std::ifstream file(m_registryPath, std::ios::binary | std::ios::ate);
         if (!file.is_open())
         {
-            BT_CORE_ERROR << "AssetRegistry: No se pudo abrir '{}'." << Bruno::WStringToString(m_registryPath.wstring()) << std::endl;
+            //BT_CORE_ERROR("AssetRegistry: No se pudo abrir '{}'.", WideToUtf8(m_registryPath.wstring()));
             return false;
         }
 
         const std::streampos endPos = file.tellg();
         if (endPos < static_cast<std::streampos>(kRegistryHeaderSize))
         {
-            BT_CORE_ERROR << "AssetRegistry: Archivo truncado '{}'." << WideToUtf8(m_registryPath.wstring()) << std::endl;
+            //BT_CORE_ERROR("AssetRegistry: Archivo truncado '{}'.", WideToUtf8(m_registryPath.wstring()));
             return false;
         }
 
@@ -164,7 +164,7 @@ namespace Bruno
 
         if (bodySize != static_cast<uint64_t>(fileBytes.size() - kRegistryHeaderSize))
         {
-            BT_CORE_ERROR("AssetRegistry: Tamanio de cuerpo inconsistente en '{}'.", WideToUtf8(m_registryPath.wstring()));
+            //BT_CORE_ERROR("AssetRegistry: Tamanio de cuerpo inconsistente en '{}'.", WideToUtf8(m_registryPath.wstring()));
             backupCorrupt();
             return false;
         }
@@ -172,7 +172,7 @@ namespace Bruno
         std::span<const uint8_t> bodySpan(fileBytes.data() + kRegistryHeaderSize, static_cast<size_t>(bodySize));
         if (HashBytesFNV1a64(bodySpan) != expectedChecksum)
         {
-            BT_CORE_ERROR("AssetRegistry: Checksum corrupto en '{}'. Se genera backup .corrupt.", WideToUtf8(m_registryPath.wstring()));
+            //BT_CORE_ERROR("AssetRegistry: Checksum corrupto en '{}'. Se genera backup .corrupt.", WideToUtf8(m_registryPath.wstring()));
             backupCorrupt();
             return false;
         }
@@ -227,7 +227,7 @@ namespace Bruno
             const AssetHandle handle = static_cast<AssetHandle>(rawHandle);
             if (newTable.Contains(handle))
             {
-                BT_CORE_WARN("AssetRegistry: Handle duplicado {} ignorado al cargar.", rawHandle);
+                //BT_CORE_WARN("AssetRegistry: Handle duplicado {} ignorado al cargar.", rawHandle);
                 continue;
             }
 
@@ -252,7 +252,7 @@ namespace Bruno
                 const std::wstring key = NormalizePathKey(meta.Filename);
                 if (key.empty() || newPathToHandle.find(key) != newPathToHandle.end())
                 {
-                    BT_CORE_WARN("AssetRegistry: Ruta duplicada o vacia ignorada ('{}').", relPathUtf8);
+                    //BT_CORE_WARN("AssetRegistry: Ruta duplicada o vacia ignorada ('{}').", relPathUtf8);
                     continue;
                 }
                 newPathToHandle[key] = handle;
@@ -493,8 +493,7 @@ namespace Bruno
         {
             if (meta.IsMissing && meta.EntryKind == AssetEntryKind::DiskAsset)
             {
-                BT_CORE_WARN("AssetRegistry: Asset faltante en disco '{}' (Handle={}).",
-                    WideToUtf8(meta.Filename), static_cast<uint64_t>(handle));
+                //BT_CORE_WARN("AssetRegistry: Asset faltante en disco '{}' (Handle={}).",WideToUtf8(meta.Filename), static_cast<uint64_t>(handle));
 
                 if (auto childrenIt = m_parentToChildren.find(static_cast<uint64_t>(handle));
                     childrenIt != m_parentToChildren.end())
@@ -516,10 +515,7 @@ namespace Bruno
         return RegisterOrTouchDiskAsset(relativePath, type, 0, 0);
     }
 
-    AssetHandle AssetRegistry::GetOrCreateSubAssetHandle(
-        AssetHandle parentHandle,
-        std::string_view subAssetKey,
-        AssetType type)
+    AssetHandle AssetRegistry::GetOrCreateSubAssetHandle(AssetHandle parentHandle, std::string_view subAssetKey, AssetType type)
     {
         if (parentHandle == 0 || type == AssetType::None)
         {
@@ -579,7 +575,12 @@ namespace Bruno
         const std::wstring key = NormalizePathKey(relativePath);
         std::shared_lock<std::shared_mutex> lock(m_mutex);
         auto it = m_pathToHandle.find(key);
-        return (it != m_pathToHandle.end()) ? it->second : 0;
+        if (it != m_pathToHandle.end())
+        {
+            return it->second;
+        }
+        
+        return 0;
     }
 
     bool AssetRegistry::TryGetMetadata(AssetHandle handle, AssetMetadata& outMetadata) const
@@ -599,7 +600,7 @@ namespace Bruno
         return m_assetTable.Contains(handle) ? m_assetTable[handle] : s_nullMetadata;
     }
 
-    const AssetMetadata& AssetRegistry::GetMetadata(AssetHandle handle) const
+    const AssetMetadata& AssetRegistry::GetMetadata(const AssetHandle& handle) const
     {
         std::shared_lock<std::shared_mutex> lock(m_mutex);
         if (m_assetTable.Contains(handle))

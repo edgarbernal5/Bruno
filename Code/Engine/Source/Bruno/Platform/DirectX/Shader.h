@@ -40,12 +40,29 @@ namespace Bruno
     class ShaderProgram 
     {
     public:
-        ShaderProgram(ShaderStage stage, Microsoft::WRL::ComPtr<IDxcBlob> byteCode);
-        ShaderProgram(const std::wstring& profile, Microsoft::WRL::ComPtr<IDxcBlob> byteCode);
-        ShaderProgram(ShaderStage stage, std::vector<uint8_t>&& precompiledBytecode);
+        ShaderProgram(
+        ShaderStage stage,
+        Microsoft::WRL::ComPtr<IDxcBlob> byteCode,
+        std::string entryPoint = {},
+        std::wstring profile = {},
+        std::wstring sourcePath = {},
+        uint64_t compileHash = 0);
+
+        ShaderProgram(
+            ShaderStage stage,
+            std::vector<uint8_t>&& precompiledBytecode,
+            std::string entryPoint = {},
+            std::wstring profile = {},
+            std::wstring sourcePath = {},
+            uint64_t compileHash = 0);
         
         [[nodiscard]] ShaderStage GetStage() const { return m_stage; }
         [[nodiscard]] IDxcBlob* GetByteCode() const { return m_byteCode.Get(); }
+        
+        [[nodiscard]] const std::string& GetEntryPoint() const { return m_entryPoint; }
+        [[nodiscard]] const std::wstring& GetProfile() const { return m_profile; }
+        [[nodiscard]] const std::wstring& GetSourcePath() const { return m_sourcePath; }
+        [[nodiscard]] uint64_t GetCompileHash() const { return m_compileHash; }
         
         D3D12_SHADER_BYTECODE GetNativeByteCode() const 
         {
@@ -72,8 +89,12 @@ namespace Bruno
 
     private:
         ShaderStage m_stage;
-        Microsoft::WRL::ComPtr<IDxcBlob> m_byteCode; // Usado cuando se compila en caliente (Editor)
-        std::vector<uint8_t> m_rawBytecode;          // Usado cuando se carga desde .pak (Runtime)
+        Microsoft::WRL::ComPtr<IDxcBlob> m_byteCode;
+        std::vector<uint8_t> m_rawBytecode;
+        std::string m_entryPoint;
+        std::wstring m_profile;
+        std::wstring m_sourcePath;
+        uint64_t m_compileHash = 0;
     };
     
     class Shader : public Asset
@@ -87,6 +108,7 @@ namespace Bruno
 
         const ShaderProgram* GetVertexProgram() const { return m_vertexProgram.get(); }
         const ShaderProgram* GetPixelProgram() const { return m_pixelProgram.get(); }
+        const ShaderProgram* GetComputeProgram() const { return m_computeProgram.get(); }
 
         const std::string& GetName() const { return m_name; }
     private:

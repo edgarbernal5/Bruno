@@ -17,7 +17,7 @@ namespace Bruno
 	public:
 		~AbstractAssetManager() override = default;
 
-		virtual void AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset) = 0;
+		/*virtual void AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset) = 0;
 		
 		template<typename TAsset>
 		AssetHandle AddMemoryOnlyAsset(std::shared_ptr<TAsset> asset)
@@ -44,7 +44,7 @@ namespace Bruno
 			
 			auto asset = std::make_shared<TAsset>(std::forward<TArgs>(args)...);
 			return AddMemoryOnlyAsset<TAsset>(std::move(asset));
-		}
+		}*/
 		
 		virtual std::shared_ptr<Asset> GetAssetRaw(const AssetHandle& assetHandle) = 0;
 		

@@ -1,4 +1,5 @@
 ﻿#pragma once
+
 #include <cstdint>
 #include <filesystem>
 #include <functional>
@@ -50,7 +51,7 @@ namespace Bruno
         [[nodiscard]] AssetHandle FindHandleByPath(const std::filesystem::path& relativePath) const;
         [[nodiscard]] bool TryGetMetadata(AssetHandle handle, AssetMetadata& outMetadata) const;
         [[nodiscard]] AssetMetadata& GetMetadataMutableUnsafe(AssetHandle handle); // Solo desde flujo controlado
-        [[nodiscard]] const AssetMetadata& GetMetadata(AssetHandle handle) const;
+        [[nodiscard]] const AssetMetadata& GetMetadata(const AssetHandle& handle) const;
         [[nodiscard]] const AssetMetadata& GetMetadata(const std::filesystem::path& relativePath) const;
         [[nodiscard]] std::vector<AssetHandle> GetAllPersistentHandles() const;
         [[nodiscard]] std::vector<AssetHandle> GetSubAssets(AssetHandle parentHandle) const;

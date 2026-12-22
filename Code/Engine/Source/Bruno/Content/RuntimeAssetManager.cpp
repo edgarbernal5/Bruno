@@ -21,7 +21,7 @@ namespace Bruno
         MountPak(m_pakPath);
     }
 
-    void RuntimeAssetManager::AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset)
+    /*void RuntimeAssetManager::AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset)
     {
         if (!asset)
         {
@@ -31,7 +31,7 @@ namespace Bruno
         std::unique_lock<std::shared_mutex> lock(m_assetMutex);
         AssetHandle handle = asset->GetHandle();
         m_memoryAssets[handle] = asset;
-    }
+    }*/
 
     std::shared_ptr<Asset> RuntimeAssetManager::GetAssetRaw(const AssetHandle& assetHandle)
     {
