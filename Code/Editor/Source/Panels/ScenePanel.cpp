@@ -475,7 +475,7 @@ namespace Bruno
 
 		m_gizmoTypeCombobox.GetEvents().Selected.Connect([this](const Berta::ArgComboBox& acmb) mutable
 		{
-			BR_CORE_TRACE("Gizmo type selected: {}", acmb.SelectedIndex);
+			BR_CORE_TRACE("Gizmo type selected: {}", acmb.SelectedIndex.value());
 			if (!acmb.SelectedIndex.has_value())
 			{
 				return;
