@@ -18,6 +18,11 @@ namespace Bruno
     {
         RootSignature* RootSignature;
         
+        // Opción A: etapas ya obtenidas de un Asset Shader (prioritario si != nullptr)
+        std::shared_ptr<ShaderProgram> VertexShader;
+        std::shared_ptr<ShaderProgram> PixelShader;
+
+        // Opción B: clave lógica resuelta por ShaderLibrary (Editor / Engine Shaders por path)
         ShaderCompileDesc VertexShaderDesc;
         ShaderCompileDesc PixelShaderDesc;
         

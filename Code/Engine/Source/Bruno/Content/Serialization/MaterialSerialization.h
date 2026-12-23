@@ -1,10 +1,13 @@
 ﻿#pragma once
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
 #include "Bruno/Content/Asset.h"
 #include "Bruno/Math/Math.h"
+
+#include "Bruno/Content/AssetHandle.h"
 
 namespace Bruno
 {

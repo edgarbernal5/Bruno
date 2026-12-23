@@ -4,7 +4,6 @@
 #include "Bruno/Core/Application.h"
 #include "Bruno/Core/GameTimer.h"
 #include "Bruno/Renderer/ShaderCache.h"
-#include "Bruno/Content/ContentManager.h"
 
 #include "Bruno/Core/KeyCodes.h"
 
@@ -44,7 +43,6 @@ namespace Bruno
 		virtual void OnResizeMoveFinished() override;
 
 		GameTimer m_timer;
-		ContentManager m_contentManager;
 		std::shared_ptr<GraphicsDevice> m_device;
 		std::shared_ptr<CommandQueueManager> m_commandQueueManager;
 		std::shared_ptr<AbstractAssetManager> m_assetManager;

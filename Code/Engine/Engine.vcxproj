@@ -64,7 +64,8 @@
       <PrecompiledHeader>Use</PrecompiledHeader>
       <PrecompiledHeaderFile>brpch.h</PrecompiledHeaderFile>
       <AdditionalIncludeDirectories>Source;Dependencies\DirectXTex\include;Dependencies\zlib\include;Dependencies\SimpleMath;Dependencies\D3D12MA;Dependencies\Berta\Code\Berta\Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/Zc:__cplusplus /Zc:preprocessor %(AdditionalOptions)</AdditionalOptions>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
     </ClCompile>
     <Link>
@@ -83,7 +84,8 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;BR_PLATFORM_WINDOWS;BT_PLATFORM_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/Zc:__cplusplus /Zc:preprocessor %(AdditionalOptions)</AdditionalOptions>
       <AdditionalIncludeDirectories>Source;Dependencies\DirectXTex\include;Dependencies\zlib\include;Dependencies\SimpleMath;Dependencies\D3D12MA;Dependencies\d3dx12;Dependencies\Berta\Code\Berta\Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -100,6 +102,7 @@
     </Lib>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClInclude Include="Source\Bruno\Content\AssetHandle.h" />
     <ClInclude Include="Source\Bruno\Content\AssetHasher.h" />
     <ClInclude Include="Source\Bruno\Content\AssetRegistry.h" />
     <ClInclude Include="Source\Bruno\Content\CookedCache.h" />
@@ -122,6 +125,9 @@
     <ClInclude Include="Source\Bruno\Content\AssetTable.h" />
     <ClInclude Include="Source\Bruno\Content\AssetTypes.h" />
     <ClInclude Include="Source\Bruno\Core\JobSystem.h" />
+    <ClInclude Include="Source\Bruno\Core\Logging\LogFormatters.h" />
+    <ClInclude Include="Source\Bruno\Core\Logging\LogSinks.h" />
+    <ClInclude Include="Source\Bruno\Core\Logging\LogTypes.h" />
     <ClInclude Include="Source\Bruno\Core\ScopedCpuTimer.h" />
     <ClInclude Include="Source\Bruno\Core\UUID.h" />
     <ClInclude Include="Source\Bruno\Platform\DirectX\ColorBuffer.h" />
@@ -166,6 +172,7 @@
     <ClInclude Include="Source\Bruno\Renderer\PSOCache.h" />
     <ClInclude Include="Source\Bruno\Renderer\RHITypes.h" />
     <ClInclude Include="Source\Bruno\Renderer\RootSignatureLibrary.h" />
+    <ClInclude Include="Source\Bruno\Renderer\ShaderCompileDesc.h" />
     <ClInclude Include="Source\Bruno\Renderer\ShaderLibrary.h" />
     <ClInclude Include="Source\Bruno\Renderer\Shadows\EnumTypes.h" />
     <ClInclude Include="Source\Bruno\Renderer\Shadows\ShadowSystem.h" />
@@ -177,18 +184,8 @@
     <ClInclude Include="Dependencies\zlib\include\zlib.h" />
     <ClInclude Include="Source\Bruno\Content\Asset.h" />
     <ClInclude Include="Source\Bruno\Content\AssetMetadata.h" />
-    <ClInclude Include="Source\Bruno\Content\ContentManager.h" />
-    <ClInclude Include="Source\Bruno\Content\ContentReader.h" />
-    <ClInclude Include="Source\Bruno\Content\ContentTypeReader.h" />
-    <ClInclude Include="Source\Bruno\Content\ContentTypeReaderManager.h" />
-    <ClInclude Include="Source\Bruno\Content\Readers\ExternalReferenceReader.h" />
-    <ClInclude Include="Source\Bruno\Content\Readers\MaterialReader.h" />
-    <ClInclude Include="Source\Bruno\Content\Readers\ModelReader.h" />
-    <ClInclude Include="Source\Bruno\Content\Readers\ShaderReader.h" />
     <ClInclude Include="Source\Bruno\Core\Application.h" />
     <ClInclude Include="Source\Bruno\Core\Buffer.h" />
-    <ClInclude Include="Source\Bruno\Core\Compressor.h" />
-    <ClInclude Include="Source\Bruno\Core\FileStream.h" />
     <ClInclude Include="Source\Bruno\Core\KeyCodes.h" />
     <ClInclude Include="Source\Bruno\Core\Assert.h" />
     <ClInclude Include="Source\Bruno\Core\Base.h" />
@@ -196,9 +193,7 @@
     <ClInclude Include="Source\Bruno\Core\Log.h" />
     <ClInclude Include="Source\Bruno\Core\Logger.h" />
     <ClInclude Include="Source\Bruno\Core\Memory.h" />
-    <ClInclude Include="Source\Bruno\Core\MemoryStream.h" />
     <ClInclude Include="Source\Bruno\Core\RTTI.h" />
-    <ClInclude Include="Source\Bruno\Core\Stream.h" />
     <ClInclude Include="Source\Bruno\Core\StringHelpers.h" />
     <ClInclude Include="Source\Bruno\Math\Math.h" />
     <ClInclude Include="Source\Bruno\Platform\DirectX\D3DConstants.h" />
@@ -216,7 +211,6 @@
     <ClInclude Include="Source\Bruno\Platform\Windows\WindowsGameWindow.h" />
     <ClInclude Include="Source\Bruno\Renderer\Camera.h" />
     <ClInclude Include="Source\Bruno\Renderer\Model.h" />
-    <ClInclude Include="Source\Bruno\Content\Readers\TextureReader.h" />
     <ClInclude Include="Source\Bruno\Renderer\SceneRenderer.h" />
     <ClInclude Include="Source\Bruno\Renderer\ShaderCache.h" />
     <ClInclude Include="Source\Bruno\Scene\Constants.h" />
@@ -245,8 +239,12 @@
     <ClCompile Include="Source\Bruno\Content\Serialization\SceneSerialization.cpp" />
     <ClCompile Include="Source\Bruno\Content\Serialization\ShaderSerialization.cpp" />
     <ClCompile Include="Source\Bruno\Content\Serialization\TextureSerialization.cpp" />
+    <ClCompile Include="Source\Bruno\Core\Assert.cpp" />
     <ClCompile Include="Source\Bruno\Core\BinaryStream.cpp" />
     <ClCompile Include="Source\Bruno\Core\JobSystem.cpp" />
+    <ClCompile Include="Source\Bruno\Core\Logging\LogFormatters.cpp" />
+    <ClCompile Include="Source\Bruno\Core\Logging\LogSinks.cpp" />
+    <ClCompile Include="Source\Bruno\Core\Logging\LogTypes.cpp" />
     <ClCompile Include="Source\Bruno\Core\ScopedCpuTimer.cpp" />
     <ClCompile Include="Source\Bruno\Core\UUID.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\ColorBuffer.cpp" />
@@ -265,83 +263,7 @@
     <ClCompile Include="Source\Bruno\Platform\DirectX\GraphicsPipelineState.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\IndexBuffer.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\CommandQueue.cpp" />
-    <ClCompile Include="Source\Bruno\Platform\DirectX\Profiler.cpp">
-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
-      <Optimization>Disabled</Optimization>
-      <SupportJustMyCode>true</SupportJustMyCode>
-      <AssemblerOutput>NoListing</AssemblerOutput>
-      <AssemblerListingLocation>..\..\Output\Debug_x64_tmp\Engine\</AssemblerListingLocation>
-      <UndefineAllPreprocessorDefinitions>false</UndefineAllPreprocessorDefinitions>
-      <BrowseInformation>false</BrowseInformation>
-      <BrowseInformationFile>..\..\Output\Debug_x64_tmp\Engine\</BrowseInformationFile>
-      <CompileAs>Default</CompileAs>
-      <UseDynamicDebugging>false</UseDynamicDebugging>
-      <ConformanceMode>true</ConformanceMode>
-      <DiagnosticsFormat>Column</DiagnosticsFormat>
-      <DisableLanguageExtensions>false</DisableLanguageExtensions>
-      <ErrorReporting>Prompt</ErrorReporting>
-      <ExpandAttributedSource>false</ExpandAttributedSource>
-      <ExceptionHandling>Sync</ExceptionHandling>
-      <EnableASAN>false</EnableASAN>
-      <EnableFuzzer>false</EnableFuzzer>
-      <EnableFiberSafeOptimizations>false</EnableFiberSafeOptimizations>
-      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
-      <EnableVectorLength>NotSet</EnableVectorLength>
-      <FloatingPointModel>Precise</FloatingPointModel>
-      <ForceConformanceInForLoopScope>true</ForceConformanceInForLoopScope>
-      <GenerateModuleDependencies>false</GenerateModuleDependencies>
-      <GenerateSourceDependencies>false</GenerateSourceDependencies>
-      <GenerateXMLDocumentationFiles>false</GenerateXMLDocumentationFiles>
-      <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <IntrinsicFunctions>false</IntrinsicFunctions>
-      <IgnoreStandardIncludePath>false</IgnoreStandardIncludePath>
-      <LanguageStandard>stdcpp17</LanguageStandard>
-      <LanguageStandard_C>Default</LanguageStandard_C>
-      <MinimalRebuild>false</MinimalRebuild>
-      <ModuleDependenciesFile>..\..\Output\Debug_x64_tmp\Engine\</ModuleDependenciesFile>
-      <ModuleOutputFile>..\..\Output\Debug_x64_tmp\Engine\</ModuleOutputFile>
-      <OmitDefaultLibName>false</OmitDefaultLibName>
-      <FavorSizeOrSpeed>Neither</FavorSizeOrSpeed>
-      <WholeProgramOptimization>false</WholeProgramOptimization>
-      <ObjectFileName>..\..\Output\Debug_x64_tmp\Engine\</ObjectFileName>
-      <CallingConvention>Cdecl</CallingConvention>
-      <ProgramDataBaseFileName>..\..\Output\Debug_x64\Engine\Engine.pdb</ProgramDataBaseFileName>
-      <PrecompiledHeader>Use</PrecompiledHeader>
-      <PrecompiledHeaderFile>brpch.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderOutputFile>..\..\Output\Debug_x64_tmp\Engine\Engine.pch</PrecompiledHeaderOutputFile>
-      <PreprocessToFile>false</PreprocessToFile>
-      <PreprocessKeepComments>false</PreprocessKeepComments>
-      <PreprocessSuppressLineNumbers>false</PreprocessSuppressLineNumbers>
-      <RemoveUnreferencedCodeData>true</RemoveUnreferencedCodeData>
-      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
-      <ShowIncludes>false</ShowIncludes>
-      <SourceDependenciesFile>..\..\Output\Debug_x64_tmp\Engine\</SourceDependenciesFile>
-      <SuppressStartupBanner>true</SuppressStartupBanner>
-      <BufferSecurityCheck>true</BufferSecurityCheck>
-      <SmallerTypeCheck>false</SmallerTypeCheck>
-      <SpectreMitigation>false</SpectreMitigation>
-      <StructMemberAlignment>Default</StructMemberAlignment>
-      <TrackerLogDirectory>..\..\Output\Debug_x64_tmp\Engine\Engine.tlog\</TrackerLogDirectory>
-      <TranslateIncludes>false</TranslateIncludes>
-      <MinimalRebuildFromTracking>true</MinimalRebuildFromTracking>
-      <TreatWarningAsError>false</TreatWarningAsError>
-      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
-      <UseFullPaths>true</UseFullPaths>
-      <WarningLevel>Level3</WarningLevel>
-      <XMLDocumentationFileName>..\..\Output\Debug_x64_tmp\Engine\</XMLDocumentationFileName>
-      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
-      <IntelJCCErratum>false</IntelJCCErratum>
-      <BuildStlModules>false</BuildStlModules>
-      <TreatAngleIncludeAsExternal>false</TreatAngleIncludeAsExternal>
-      <ExternalWarningLevel>InheritWarningLevel</ExternalWarningLevel>
-      <TreatExternalTemplatesAsInternal>true</TreatExternalTemplatesAsInternal>
-      <DisableAnalyzeExternal>false</DisableAnalyzeExternal>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;BR_PLATFORM_WINDOWS;BR_DEBUG;BT_PLATFORM_WINDOWS;BT_DEBUG;_UNICODE;UNICODE;</PreprocessorDefinitions>
-      <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>C:\Users\User\Documents\Projects\Bruno\Code\packages\Microsoft.Direct3D.DXC.1.9.2602.24\build\native\include;C:\Users\User\Documents\Projects\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\include;C:\Users\User\Documents\Projects\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\include\d3dx12;C:\Users\User\Documents\Projects\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\;Source;Dependencies\DirectXTex\include;Dependencies\zlib\include;Dependencies\SimpleMath;Dependencies\D3D12MA;Dependencies\Berta\Code\Berta\Source;</AdditionalIncludeDirectories>
-      <LibCompiled>true</LibCompiled>
-    </ClCompile>
+    <ClCompile Include="Source\Bruno\Platform\DirectX\Profiler.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\RootSignature.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\ShaderCompiler.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\Shader.cpp" />
@@ -357,23 +279,11 @@
     <ClCompile Include="Source\Bruno\Renderer\Deferred\SceneRendererDeferred.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Forward\ForwardRenderer.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Lighting\LightSystem.cpp" />
-    <ClCompile Include="Source\Bruno\Content\ContentManager.cpp" />
-    <ClCompile Include="Source\Bruno\Content\ContentReader.cpp" />
-    <ClCompile Include="Source\Bruno\Content\ContentTypeReader.cpp" />
-    <ClCompile Include="Source\Bruno\Content\ContentTypeReaderManager.cpp" />
-    <ClCompile Include="Source\Bruno\Content\Readers\ExternalReferenceReader.cpp" />
-    <ClCompile Include="Source\Bruno\Content\Readers\MaterialReader.cpp" />
-    <ClCompile Include="Source\Bruno\Content\Readers\ModelReader.cpp" />
-    <ClCompile Include="Source\Bruno\Content\Readers\ShaderReader.cpp" />
     <ClCompile Include="Source\Bruno\Core\Application.cpp" />
-    <ClCompile Include="Source\Bruno\Core\Compressor.cpp" />
-    <ClCompile Include="Source\Bruno\Core\FileStream.cpp" />
     <ClCompile Include="Source\Bruno\Core\GameTimer.cpp" />
     <ClCompile Include="Source\Bruno\Core\Base.cpp" />
     <ClCompile Include="Source\Bruno\Core\Log.cpp" />
     <ClCompile Include="Source\Bruno\Core\Logger.cpp" />
-    <ClCompile Include="Source\Bruno\Core\MemoryStream.cpp" />
-    <ClCompile Include="Source\Bruno\Core\Stream.cpp" />
     <ClCompile Include="Source\Bruno\Core\StringHelpers.cpp" />
     <ClCompile Include="Source\Bruno\Math\Math.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\GraphicsResource.cpp" />
@@ -388,238 +298,16 @@
     <ClCompile Include="Source\Bruno\Platform\Windows\BertaWindow.cpp" />
     <ClCompile Include="Source\Bruno\Platform\Windows\WindowsGameWindow.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Camera.cpp" />
-    <ClCompile Include="Source\Bruno\Renderer\Materials\Material.cpp">
-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
-      <Optimization>Disabled</Optimization>
-      <SupportJustMyCode>true</SupportJustMyCode>
-      <AssemblerOutput>NoListing</AssemblerOutput>
-      <AssemblerListingLocation>..\..\Output\Debug_x64_tmp\Engine\</AssemblerListingLocation>
-      <UndefineAllPreprocessorDefinitions>false</UndefineAllPreprocessorDefinitions>
-      <BrowseInformation>false</BrowseInformation>
-      <BrowseInformationFile>..\..\Output\Debug_x64_tmp\Engine\</BrowseInformationFile>
-      <CompileAs>Default</CompileAs>
-      <ConformanceMode>true</ConformanceMode>
-      <DiagnosticsFormat>Column</DiagnosticsFormat>
-      <DisableLanguageExtensions>false</DisableLanguageExtensions>
-      <ErrorReporting>Prompt</ErrorReporting>
-      <ExpandAttributedSource>false</ExpandAttributedSource>
-      <ExceptionHandling>Sync</ExceptionHandling>
-      <EnableASAN>false</EnableASAN>
-      <EnableFuzzer>false</EnableFuzzer>
-      <EnableFiberSafeOptimizations>false</EnableFiberSafeOptimizations>
-      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
-      <FloatingPointModel>Precise</FloatingPointModel>
-      <ForceConformanceInForLoopScope>true</ForceConformanceInForLoopScope>
-      <GenerateModuleDependencies>false</GenerateModuleDependencies>
-      <GenerateSourceDependencies>false</GenerateSourceDependencies>
-      <GenerateXMLDocumentationFiles>false</GenerateXMLDocumentationFiles>
-      <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <IntrinsicFunctions>false</IntrinsicFunctions>
-      <IgnoreStandardIncludePath>false</IgnoreStandardIncludePath>
-      <LanguageStandard>stdcpp17</LanguageStandard>
-      <LanguageStandard_C>Default</LanguageStandard_C>
-      <MinimalRebuild>false</MinimalRebuild>
-      <ModuleDependenciesFile>..\..\Output\Debug_x64_tmp\Engine\</ModuleDependenciesFile>
-      <ModuleOutputFile>..\..\Output\Debug_x64_tmp\Engine\</ModuleOutputFile>
-      <OmitDefaultLibName>false</OmitDefaultLibName>
-      <FavorSizeOrSpeed>Neither</FavorSizeOrSpeed>
-      <WholeProgramOptimization>false</WholeProgramOptimization>
-      <ObjectFileName>..\..\Output\Debug_x64_tmp\Engine\</ObjectFileName>
-      <CallingConvention>Cdecl</CallingConvention>
-      <ProgramDataBaseFileName>..\..\Output\Debug_x64\Engine\Engine.pdb</ProgramDataBaseFileName>
-      <PrecompiledHeader>Use</PrecompiledHeader>
-      <PrecompiledHeaderFile>brpch.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderOutputFile>..\..\Output\Debug_x64_tmp\Engine\Engine.pch</PrecompiledHeaderOutputFile>
-      <PreprocessToFile>false</PreprocessToFile>
-      <PreprocessKeepComments>false</PreprocessKeepComments>
-      <PreprocessSuppressLineNumbers>false</PreprocessSuppressLineNumbers>
-      <RemoveUnreferencedCodeData>true</RemoveUnreferencedCodeData>
-      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
-      <ShowIncludes>false</ShowIncludes>
-      <SourceDependenciesFile>..\..\Output\Debug_x64_tmp\Engine\</SourceDependenciesFile>
-      <SuppressStartupBanner>true</SuppressStartupBanner>
-      <BufferSecurityCheck>true</BufferSecurityCheck>
-      <SmallerTypeCheck>false</SmallerTypeCheck>
-      <SpectreMitigation>false</SpectreMitigation>
-      <StructMemberAlignment>Default</StructMemberAlignment>
-      <TrackerLogDirectory>..\..\Output\Debug_x64_tmp\Engine\Engine.tlog\</TrackerLogDirectory>
-      <TranslateIncludes>false</TranslateIncludes>
-      <MinimalRebuildFromTracking>true</MinimalRebuildFromTracking>
-      <TreatWarningAsError>false</TreatWarningAsError>
-      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
-      <UseFullPaths>true</UseFullPaths>
-      <WarningLevel>Level3</WarningLevel>
-      <XMLDocumentationFileName>..\..\Output\Debug_x64_tmp\Engine\</XMLDocumentationFileName>
-      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
-      <IntelJCCErratum>false</IntelJCCErratum>
-      <BuildStlModules>false</BuildStlModules>
-      <TreatAngleIncludeAsExternal>false</TreatAngleIncludeAsExternal>
-      <ExternalWarningLevel>InheritWarningLevel</ExternalWarningLevel>
-      <TreatExternalTemplatesAsInternal>true</TreatExternalTemplatesAsInternal>
-      <DisableAnalyzeExternal>false</DisableAnalyzeExternal>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;BR_PLATFORM_WINDOWS;BR_DEBUG;BT_PLATFORM_WINDOWS;BT_DEBUG;_UNICODE;UNICODE;</PreprocessorDefinitions>
-      <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>C:\repos\Bruno\Code\packages\Microsoft.Direct3D.DXC.1.9.2602.24\build\native\include;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\include;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\include\d3dx12;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\;Source;Dependencies\DirectXTex\include;Dependencies\zlib\include;Dependencies\SimpleMath;Dependencies\D3D12MA;Dependencies\Berta\Code\Berta\Source;</AdditionalIncludeDirectories>
-      <LibCompiled>true</LibCompiled>
-    </ClCompile>
-    <ClCompile Include="Source\Bruno\Renderer\Materials\MaterialManager.cpp">
-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
-      <Optimization>Disabled</Optimization>
-      <SupportJustMyCode>true</SupportJustMyCode>
-      <AssemblerOutput>NoListing</AssemblerOutput>
-      <AssemblerListingLocation>..\..\Output\Debug_x64_tmp\Engine\</AssemblerListingLocation>
-      <UndefineAllPreprocessorDefinitions>false</UndefineAllPreprocessorDefinitions>
-      <BrowseInformation>false</BrowseInformation>
-      <BrowseInformationFile>..\..\Output\Debug_x64_tmp\Engine\</BrowseInformationFile>
-      <CompileAs>Default</CompileAs>
-      <ConformanceMode>true</ConformanceMode>
-      <DiagnosticsFormat>Column</DiagnosticsFormat>
-      <DisableLanguageExtensions>false</DisableLanguageExtensions>
-      <ErrorReporting>Prompt</ErrorReporting>
-      <ExpandAttributedSource>false</ExpandAttributedSource>
-      <ExceptionHandling>Sync</ExceptionHandling>
-      <EnableASAN>false</EnableASAN>
-      <EnableFuzzer>false</EnableFuzzer>
-      <EnableFiberSafeOptimizations>false</EnableFiberSafeOptimizations>
-      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
-      <FloatingPointModel>Precise</FloatingPointModel>
-      <ForceConformanceInForLoopScope>true</ForceConformanceInForLoopScope>
-      <GenerateModuleDependencies>false</GenerateModuleDependencies>
-      <GenerateSourceDependencies>false</GenerateSourceDependencies>
-      <GenerateXMLDocumentationFiles>false</GenerateXMLDocumentationFiles>
-      <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <IntrinsicFunctions>false</IntrinsicFunctions>
-      <IgnoreStandardIncludePath>false</IgnoreStandardIncludePath>
-      <LanguageStandard>stdcpp17</LanguageStandard>
-      <LanguageStandard_C>Default</LanguageStandard_C>
-      <MinimalRebuild>false</MinimalRebuild>
-      <ModuleDependenciesFile>..\..\Output\Debug_x64_tmp\Engine\</ModuleDependenciesFile>
-      <ModuleOutputFile>..\..\Output\Debug_x64_tmp\Engine\</ModuleOutputFile>
-      <OmitDefaultLibName>false</OmitDefaultLibName>
-      <FavorSizeOrSpeed>Neither</FavorSizeOrSpeed>
-      <WholeProgramOptimization>false</WholeProgramOptimization>
-      <ObjectFileName>..\..\Output\Debug_x64_tmp\Engine\</ObjectFileName>
-      <CallingConvention>Cdecl</CallingConvention>
-      <ProgramDataBaseFileName>..\..\Output\Debug_x64\Engine\Engine.pdb</ProgramDataBaseFileName>
-      <PrecompiledHeader>Use</PrecompiledHeader>
-      <PrecompiledHeaderFile>brpch.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderOutputFile>..\..\Output\Debug_x64_tmp\Engine\Engine.pch</PrecompiledHeaderOutputFile>
-      <PreprocessToFile>false</PreprocessToFile>
-      <PreprocessKeepComments>false</PreprocessKeepComments>
-      <PreprocessSuppressLineNumbers>false</PreprocessSuppressLineNumbers>
-      <RemoveUnreferencedCodeData>true</RemoveUnreferencedCodeData>
-      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
-      <ShowIncludes>false</ShowIncludes>
-      <SourceDependenciesFile>..\..\Output\Debug_x64_tmp\Engine\</SourceDependenciesFile>
-      <SuppressStartupBanner>true</SuppressStartupBanner>
-      <BufferSecurityCheck>true</BufferSecurityCheck>
-      <SmallerTypeCheck>false</SmallerTypeCheck>
-      <SpectreMitigation>false</SpectreMitigation>
-      <StructMemberAlignment>Default</StructMemberAlignment>
-      <TrackerLogDirectory>..\..\Output\Debug_x64_tmp\Engine\Engine.tlog\</TrackerLogDirectory>
-      <TranslateIncludes>false</TranslateIncludes>
-      <MinimalRebuildFromTracking>true</MinimalRebuildFromTracking>
-      <TreatWarningAsError>false</TreatWarningAsError>
-      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
-      <UseFullPaths>true</UseFullPaths>
-      <WarningLevel>Level3</WarningLevel>
-      <XMLDocumentationFileName>..\..\Output\Debug_x64_tmp\Engine\</XMLDocumentationFileName>
-      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
-      <IntelJCCErratum>false</IntelJCCErratum>
-      <BuildStlModules>false</BuildStlModules>
-      <TreatAngleIncludeAsExternal>false</TreatAngleIncludeAsExternal>
-      <ExternalWarningLevel>InheritWarningLevel</ExternalWarningLevel>
-      <TreatExternalTemplatesAsInternal>true</TreatExternalTemplatesAsInternal>
-      <DisableAnalyzeExternal>false</DisableAnalyzeExternal>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;BR_PLATFORM_WINDOWS;BR_DEBUG;BT_PLATFORM_WINDOWS;BT_DEBUG;_UNICODE;UNICODE;</PreprocessorDefinitions>
-      <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>C:\repos\Bruno\Code\packages\Microsoft.Direct3D.DXC.1.9.2602.24\build\native\include;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\include;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\include\d3dx12;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\;Source;Dependencies\DirectXTex\include;Dependencies\zlib\include;Dependencies\SimpleMath;Dependencies\D3D12MA;Dependencies\Berta\Code\Berta\Source;</AdditionalIncludeDirectories>
-      <LibCompiled>true</LibCompiled>
-    </ClCompile>
-    <ClCompile Include="Source\Bruno\Renderer\Materials\MaterialMap.cpp">
-      <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
-      <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
-      <Optimization>Disabled</Optimization>
-      <SupportJustMyCode>true</SupportJustMyCode>
-      <AssemblerOutput>NoListing</AssemblerOutput>
-      <AssemblerListingLocation>..\..\Output\Debug_x64_tmp\Engine\</AssemblerListingLocation>
-      <UndefineAllPreprocessorDefinitions>false</UndefineAllPreprocessorDefinitions>
-      <BrowseInformation>false</BrowseInformation>
-      <BrowseInformationFile>..\..\Output\Debug_x64_tmp\Engine\</BrowseInformationFile>
-      <CompileAs>Default</CompileAs>
-      <ConformanceMode>true</ConformanceMode>
-      <DiagnosticsFormat>Column</DiagnosticsFormat>
-      <DisableLanguageExtensions>false</DisableLanguageExtensions>
-      <ErrorReporting>Prompt</ErrorReporting>
-      <ExpandAttributedSource>false</ExpandAttributedSource>
-      <ExceptionHandling>Sync</ExceptionHandling>
-      <EnableASAN>false</EnableASAN>
-      <EnableFuzzer>false</EnableFuzzer>
-      <EnableFiberSafeOptimizations>false</EnableFiberSafeOptimizations>
-      <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
-      <FloatingPointModel>Precise</FloatingPointModel>
-      <ForceConformanceInForLoopScope>true</ForceConformanceInForLoopScope>
-      <GenerateModuleDependencies>false</GenerateModuleDependencies>
-      <GenerateSourceDependencies>false</GenerateSourceDependencies>
-      <GenerateXMLDocumentationFiles>false</GenerateXMLDocumentationFiles>
-      <InlineFunctionExpansion>Default</InlineFunctionExpansion>
-      <IntrinsicFunctions>false</IntrinsicFunctions>
-      <IgnoreStandardIncludePath>false</IgnoreStandardIncludePath>
-      <LanguageStandard>stdcpp17</LanguageStandard>
-      <LanguageStandard_C>Default</LanguageStandard_C>
-      <MinimalRebuild>false</MinimalRebuild>
-      <ModuleDependenciesFile>..\..\Output\Debug_x64_tmp\Engine\</ModuleDependenciesFile>
-      <ModuleOutputFile>..\..\Output\Debug_x64_tmp\Engine\</ModuleOutputFile>
-      <OmitDefaultLibName>false</OmitDefaultLibName>
-      <FavorSizeOrSpeed>Neither</FavorSizeOrSpeed>
-      <WholeProgramOptimization>false</WholeProgramOptimization>
-      <ObjectFileName>..\..\Output\Debug_x64_tmp\Engine\</ObjectFileName>
-      <CallingConvention>Cdecl</CallingConvention>
-      <ProgramDataBaseFileName>..\..\Output\Debug_x64\Engine\Engine.pdb</ProgramDataBaseFileName>
-      <PrecompiledHeader>Use</PrecompiledHeader>
-      <PrecompiledHeaderFile>brpch.h</PrecompiledHeaderFile>
-      <PrecompiledHeaderOutputFile>..\..\Output\Debug_x64_tmp\Engine\Engine.pch</PrecompiledHeaderOutputFile>
-      <PreprocessToFile>false</PreprocessToFile>
-      <PreprocessKeepComments>false</PreprocessKeepComments>
-      <PreprocessSuppressLineNumbers>false</PreprocessSuppressLineNumbers>
-      <RemoveUnreferencedCodeData>true</RemoveUnreferencedCodeData>
-      <ScanSourceForModuleDependencies>false</ScanSourceForModuleDependencies>
-      <ShowIncludes>false</ShowIncludes>
-      <SourceDependenciesFile>..\..\Output\Debug_x64_tmp\Engine\</SourceDependenciesFile>
-      <SuppressStartupBanner>true</SuppressStartupBanner>
-      <BufferSecurityCheck>true</BufferSecurityCheck>
-      <SmallerTypeCheck>false</SmallerTypeCheck>
-      <SpectreMitigation>false</SpectreMitigation>
-      <StructMemberAlignment>Default</StructMemberAlignment>
-      <TrackerLogDirectory>..\..\Output\Debug_x64_tmp\Engine\Engine.tlog\</TrackerLogDirectory>
-      <TranslateIncludes>false</TranslateIncludes>
-      <MinimalRebuildFromTracking>true</MinimalRebuildFromTracking>
-      <TreatWarningAsError>false</TreatWarningAsError>
-      <TreatWChar_tAsBuiltInType>true</TreatWChar_tAsBuiltInType>
-      <UseFullPaths>true</UseFullPaths>
-      <WarningLevel>Level3</WarningLevel>
-      <XMLDocumentationFileName>..\..\Output\Debug_x64_tmp\Engine\</XMLDocumentationFileName>
-      <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
-      <IntelJCCErratum>false</IntelJCCErratum>
-      <BuildStlModules>false</BuildStlModules>
-      <TreatAngleIncludeAsExternal>false</TreatAngleIncludeAsExternal>
-      <ExternalWarningLevel>InheritWarningLevel</ExternalWarningLevel>
-      <TreatExternalTemplatesAsInternal>true</TreatExternalTemplatesAsInternal>
-      <DisableAnalyzeExternal>false</DisableAnalyzeExternal>
-      <PreprocessorDefinitions>_DEBUG;_CONSOLE;BR_PLATFORM_WINDOWS;BR_DEBUG;BT_PLATFORM_WINDOWS;BT_DEBUG;_UNICODE;UNICODE;</PreprocessorDefinitions>
-      <SDLCheck>true</SDLCheck>
-      <AdditionalIncludeDirectories>C:\repos\Bruno\Code\packages\Microsoft.Direct3D.DXC.1.9.2602.24\build\native\include;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\include;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\include\d3dx12;C:\repos\Bruno\Code\packages\Microsoft.Direct3D.D3D12.1.616.1\build\native\;Source;Dependencies\DirectXTex\include;Dependencies\zlib\include;Dependencies\SimpleMath;Dependencies\D3D12MA;Dependencies\Berta\Code\Berta\Source;</AdditionalIncludeDirectories>
-      <LibCompiled>true</LibCompiled>
-    </ClCompile>
+    <ClCompile Include="Source\Bruno\Renderer\Materials\Material.cpp" />
+    <ClCompile Include="Source\Bruno\Renderer\Materials\MaterialManager.cpp" />
+    <ClCompile Include="Source\Bruno\Renderer\Materials\MaterialMap.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Model.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\PrimitiveBatch.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\PSOCache.cpp" />
-    <ClCompile Include="Source\Bruno\Content\Readers\TextureReader.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\RootSignatureLibrary.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\SceneRenderer.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\ShaderCache.cpp" />
+    <ClCompile Include="Source\Bruno\Renderer\ShaderCompileDesc.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\ShaderLibrary.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Shadows\ShadowSystem.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Shadows\ShadowMapArray.cpp" />

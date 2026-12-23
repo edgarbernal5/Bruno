@@ -22,11 +22,7 @@ namespace Bruno
         return m_cacheDir / filename;
     }
 
-    bool CookedCache::IsUpToDate(
-        AssetHandle handle,
-        AssetType expectedType,
-        uint32_t expectedCookVersion,
-        uint64_t currentSourceHash) const
+    bool CookedCache::ReadHeader(AssetHandle handle, CookedEntryHeader& outHeader) const
     {
         const auto path = GetCookedFilePath(handle);
         std::ifstream file(path, std::ios::binary);
@@ -36,22 +32,39 @@ namespace Bruno
         }
 
         std::array<uint8_t, kCookHeaderSize> headerBytes{};
-        file.read(reinterpret_cast<char*>(headerBytes.data()), headerBytes.size());
+        file.read(reinterpret_cast<char*>(headerBytes.data()), static_cast<std::streamsize>(headerBytes.size()));
         if (file.gcount() != static_cast<std::streamsize>(headerBytes.size()))
         {
             return false;
         }
 
         BinaryReader reader(headerBytes);
-        CookedEntryHeader hdr{};
-        if (!reader.Read(hdr.Magic) || hdr.Magic != kCookFileMagic) return false;
-        if (!reader.Read(hdr.AssetTypeRaw) || hdr.AssetTypeRaw != static_cast<uint32_t>(expectedType)) return false;
-        if (!reader.Read(hdr.CookVersion) || hdr.CookVersion != expectedCookVersion) return false;
-        if (!reader.Read(hdr.Flags)) return false;
-        if (!reader.Read(hdr.SourceHash) || hdr.SourceHash != currentSourceHash) return false;
-        if (!reader.Read(hdr.PayloadSize) || hdr.PayloadSize == 0) return false;
+        if (!reader.Read(outHeader.Magic) || outHeader.Magic != kCookFileMagic) return false;
+        if (!reader.Read(outHeader.AssetTypeRaw)) return false;
+        if (!reader.Read(outHeader.CookVersion)) return false;
+        if (!reader.Read(outHeader.Flags)) return false;
+        if (!reader.Read(outHeader.SourceHash)) return false;
+        if (!reader.Read(outHeader.PayloadSize)) return false;
 
         return true;
+    }
+
+    bool CookedCache::IsUpToDate(
+        const AssetHandle& handle,
+        AssetType expectedType,
+        uint32_t expectedCookVersion,
+        uint64_t currentSourceHash) const
+    {
+        CookedEntryHeader hdr{};
+        if (!ReadHeader(handle, hdr))
+        {
+            return false;
+        }
+
+        return hdr.AssetTypeRaw == static_cast<uint32_t>(expectedType)
+            && hdr.CookVersion == expectedCookVersion
+            && hdr.SourceHash == currentSourceHash
+            && hdr.PayloadSize > 0;
     }
 
     bool CookedCache::StorePayload(

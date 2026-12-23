@@ -8,7 +8,7 @@
 
 namespace Bruno
 {
-    enum class ShaderStage : uint32_t;
+    enum class ShaderStage : uint8_t;
 
     struct ShaderStageImportDesc
     {
@@ -29,7 +29,7 @@ namespace Bruno
         bool TryImport(
             const AssetMetadata& metadata,
             AssetImporterContext& context,
-            std::shared_ptr<Asset>& outputAsset) const override;
+            std::shared_ptr<Asset>& outputAsset) override;
 
         // Reutilizable cuando el motor conoce explícitamente las etapas (p. ej. ShaderCompileDesc)
         bool ImportShaderPrograms(

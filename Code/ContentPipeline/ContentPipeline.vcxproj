@@ -84,6 +84,7 @@
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/Zc:__cplusplus /Zc:preprocessor %(AdditionalOptions)</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Link>
@@ -98,6 +99,7 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/Zc:__cplusplus /Zc:preprocessor %(AdditionalOptions)</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
     </ClCompile>
     <Link>
@@ -112,8 +114,9 @@
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;BR_DEBUG;BR_PLATFORM_WINDOWS;BT_PLATFORM_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/Zc:__cplusplus /Zc:preprocessor %(AdditionalOptions)</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>Source;..\Engine\Source;..\Engine\Dependencies\DirectXTex\include;..\Engine\Dependencies\assimp\include;..\Engine\Dependencies\SimpleMath;..\Engine\Dependencies\d3dx12;..\Engine\Dependencies\D3D12MA;..\Engine\Dependencies\Berta\Code\Berta\Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDebugDLL</RuntimeLibrary>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -132,8 +135,9 @@
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;BR_PLATFORM_WINDOWS;BT_PLATFORM_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalOptions>/Zc:__cplusplus /Zc:preprocessor %(AdditionalOptions)</AdditionalOptions>
       <ConformanceMode>true</ConformanceMode>
-      <LanguageStandard>stdcpp17</LanguageStandard>
+      <LanguageStandard>stdcpp20</LanguageStandard>
       <AdditionalIncludeDirectories>Source;..\Engine\Source;..\Engine\Dependencies\DirectXTex\include;..\Engine\Dependencies\assimp\include;..\Engine\Dependencies\SimpleMath;..\Engine\Dependencies\d3dx12;..\Engine\Dependencies\D3D12MA;..\Engine\Dependencies\Berta\Code\Berta\Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <PrecompiledHeader>Use</PrecompiledHeader>
@@ -157,60 +161,12 @@
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="Source\Pipeline\ContentItem.cpp" />
-    <ClCompile Include="Source\Pipeline\ContentProcessorContext.cpp" />
-    <ClCompile Include="Source\Pipeline\ExternalReferenceContentItem.cpp" />
-    <ClCompile Include="Source\Pipeline\Graphics\MaterialContentItem.cpp" />
-    <ClCompile Include="Source\Pipeline\Graphics\ModelContentItem.cpp" />
-    <ClCompile Include="Source\Pipeline\Graphics\ShaderContentItem.cpp" />
-    <ClCompile Include="Source\Pipeline\Graphics\TextureContentItem.cpp" />
-    <ClCompile Include="Source\Pipeline\Processors\MaterialProcessor.cpp" />
-    <ClCompile Include="Source\Pipeline\Processors\ModelProcessor.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\ContentTypeWriter.cpp" />
-    <ClCompile Include="Source\Pipeline\GameContentBuilder.cpp" />
-    <ClCompile Include="Source\Pipeline\AbstractProcessor.cpp" />
-    <ClCompile Include="Source\Pipeline\ProcessorManager.cpp" />
     <ClCompile Include="Source\ContentPipelineApplication.cpp" />
     <ClCompile Include="Source\Main.cpp" />
-    <ClCompile Include="Source\Pipeline\Processors\ShaderProcessor.cpp" />
-    <ClCompile Include="Source\Pipeline\Processors\TextureProcessor.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\ContentCompiler.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\ContentTypeWriterManager.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\ContentWriter.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\Writers\ExternalReferenceWriter.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\Writers\MaterialWriter.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\Writers\ModelWriter.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\Writers\ShaderWriter.cpp" />
-    <ClCompile Include="Source\Pipeline\Serialization\Writers\TextureWriter.cpp" />
-    <ClCompile Include="Source\Pipeline\TimestampCache.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\brcppch.h" />
     <ClInclude Include="Source\ContentPipelineApplication.h" />
-    <ClInclude Include="Source\Pipeline\ContentItem.h" />
-    <ClInclude Include="Source\Pipeline\ContentProcessorContext.h" />
-    <ClInclude Include="Source\Pipeline\ExternalReferenceContentItem.h" />
-    <ClInclude Include="Source\Pipeline\GameContentBuilder.h" />
-    <ClInclude Include="Source\Pipeline\AbstractProcessor.h" />
-    <ClInclude Include="Source\Pipeline\Graphics\MaterialContentItem.h" />
-    <ClInclude Include="Source\Pipeline\Graphics\ModelContentItem.h" />
-    <ClInclude Include="Source\Pipeline\Graphics\ShaderContentItem.h" />
-    <ClInclude Include="Source\Pipeline\Graphics\TextureContentItem.h" />
-    <ClInclude Include="Source\Pipeline\ProcessorManager.h" />
-    <ClInclude Include="Source\Pipeline\Processors\MaterialProcessor.h" />
-    <ClInclude Include="Source\Pipeline\Processors\ModelProcessor.h" />
-    <ClInclude Include="Source\Pipeline\Processors\ShaderProcessor.h" />
-    <ClInclude Include="Source\Pipeline\Processors\TextureProcessor.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\ContentTypeWriter.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\ContentCompiler.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\ContentTypeWriterManager.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\ContentWriter.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\Writers\ExternalReferenceWriter.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\Writers\MaterialWriter.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\Writers\ModelWriter.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\Writers\ShaderWriter.h" />
-    <ClInclude Include="Source\Pipeline\Serialization\Writers\TextureWriter.h" />
-    <ClInclude Include="Source\Pipeline\TimestampCache.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="packages.config" />

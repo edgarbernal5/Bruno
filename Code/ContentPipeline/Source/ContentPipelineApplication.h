@@ -7,8 +7,6 @@
 #include <Berta/Controls/Panel.h>
 #include <mutex>
 
-#include "Pipeline/GameContentBuilder.h"
-
 namespace Bruno
 {
 	class BertaWindow;
@@ -18,7 +16,7 @@ namespace Bruno
 	{
 	public:
 		ContentPipelineApplication(const ApplicationParameters& parameters);
-		~ContentPipelineApplication();
+		~ContentPipelineApplication() override;
 		
 	protected:
 		void InitializeUI();
@@ -31,6 +29,5 @@ namespace Bruno
 		Berta::Layout			m_layout;
 
 		std::shared_ptr<GraphicsDevice>	m_device;
-		GameContentBuilder	m_contentBuilder;
 	};
 }

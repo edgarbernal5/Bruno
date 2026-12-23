@@ -165,8 +165,8 @@ namespace Bruno
             {
                 return false;
             }
-            if (static_cast<uint64_t>(vertexCount) > std::numeric_limits<uint64_t>::max() / vertexStride ||
-                static_cast<uint64_t>(indexCount) > std::numeric_limits<uint64_t>::max() / indexElementSizeBytes)
+            if (static_cast<uint64_t>(vertexCount) > (std::numeric_limits<uint64_t>::max)() / vertexStride ||
+                static_cast<uint64_t>(indexCount) > (std::numeric_limits<uint64_t>::max)() / indexElementSizeBytes)
             {
                 return false;
             }
@@ -174,8 +174,8 @@ namespace Bruno
             outExpectedVertexBytes = static_cast<uint64_t>(vertexCount) * vertexStride;
             outExpectedIndexBytes  = static_cast<uint64_t>(indexCount) * indexElementSizeBytes;
 
-            if (outExpectedVertexBytes > std::numeric_limits<size_t>::max() ||
-                outExpectedIndexBytes > std::numeric_limits<size_t>::max())
+            if (outExpectedVertexBytes > (std::numeric_limits<size_t>::max)() ||
+                outExpectedIndexBytes > (std::numeric_limits<size_t>::max)())
             {
                 return false;
             }
@@ -191,7 +191,7 @@ namespace Bruno
             }
 
 #if defined(_WIN32)
-            if (wstr.size() > static_cast<size_t>(std::numeric_limits<int>::max()))
+            if (wstr.size() > static_cast<size_t>((std::numeric_limits<int>::max)()))
             {
                 return false;
             }
@@ -735,7 +735,7 @@ namespace Bruno
             totalNodeMeshRefs += meshRefCount;
         }
 
-        if (!ValidateNodeHierarchy(parsed.Nodes))
+        if (!ValidateNodeHierarchy<ModelNodePayloadData>(parsed.Nodes))
         {
             return false;
         }

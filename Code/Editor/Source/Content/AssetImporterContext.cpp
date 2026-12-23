@@ -14,6 +14,13 @@ namespace Bruno
 	{
 	}
 
+	AssetImporterContext::AssetImporterContext(EditorAssetManager& assetManager, CookedCache& cookedCache, const AssetHandle& currentAssetHandle) :
+	m_assetManager(assetManager),
+	m_cookedCache(&cookedCache),
+	m_currentAssetHandle(currentAssetHandle)
+	{
+	}
+
 	std::wstring AssetImporterContext::GetAbsolutePath(const std::wstring& path) const
 	{
 		return m_assetManager.GetAbsolutePath(path);
@@ -26,17 +33,43 @@ namespace Bruno
 
 	AssetHandle AssetImporterContext::RegisterSubAsset(std::string_view subAssetKey, const std::shared_ptr<Asset>& asset)
 	{
+		if (!asset)
+		{
+			return 0;
+		}
+
 		m_assetManager.RegisterSubAssetInstance(m_currentAssetHandle, subAssetKey, asset);
 		return asset->GetHandle();
 	}
 
-	bool AssetImporterContext::StoreCookedPayload(const AssetHandle& handle, AssetType assetType, uint32_t cookVersions, uint64_t sourceHash, bool preferCompression, std::vector<uint8_t>& payload)
+	bool AssetImporterContext::StoreCookedPayload(const AssetHandle& handle,
+			AssetType assetType,
+			uint32_t cookVersion,
+			uint64_t sourceHash,
+			bool preferCompression,
+			const std::vector<uint8_t>& payload)
 	{
-		return false;
+		if (!m_cookedCache || handle == 0 || payload.empty())
+		{
+			return false;
+		}
+
+		return m_cookedCache->StorePayload(
+			handle,
+			assetType,
+			cookVersion,
+			sourceHash,
+			preferCompression,
+			payload);
 	}
 
 	void AssetImporterContext::UpdateAssetSourceHash(uint64_t sourceHash) const
 	{
+		if (m_currentAssetHandle == 0)
+		{
+			return;
+		}
+
 		m_assetManager.UpdateSourceHash(m_currentAssetHandle, sourceHash);
 	}
 }

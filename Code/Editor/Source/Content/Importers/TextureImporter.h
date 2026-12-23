@@ -10,7 +10,7 @@ namespace Bruno
 	public:
 		TextureImporter() = default;
 		
-		AssetType GetAssetType() const override { return AssetType::Texture; }
+		AssetType GetAssetType() const override { return AssetType::Texture2D; }
 		
 		std::span<const std::wstring_view> GetSupportedExtensions() const override;
 		

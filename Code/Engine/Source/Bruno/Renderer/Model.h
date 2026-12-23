@@ -115,7 +115,7 @@ namespace Bruno
 		
 		[[nodiscard]] const std::vector<ModelVertex>& GetVertices() const { return m_vertices; }
 		[[nodiscard]] const std::vector<uint32_t>& GetIndices() const { return m_indices; }
-		[[nodiscard]] uint32_t GetIndexElementSizeBytes() const { return sizeof(uint32_t); } // O según formato del IB
+		[[nodiscard]] static uint32_t GetIndexElementSizeBytes() { return sizeof(uint32_t); }
 		
 	private:
 		std::vector<std::shared_ptr<Material>> m_materials;

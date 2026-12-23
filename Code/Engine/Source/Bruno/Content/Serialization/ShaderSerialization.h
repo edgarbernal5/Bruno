@@ -9,7 +9,7 @@
 
 namespace Bruno
 {
-    enum class ShaderStage : uint32_t;
+    enum class ShaderStage : uint8_t;
     class Shader;
 
     inline constexpr uint32_t kShaderPayloadMagic         = 0x53484431u; // "SHD1"

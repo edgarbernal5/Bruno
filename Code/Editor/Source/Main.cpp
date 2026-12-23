@@ -11,7 +11,7 @@ Bruno::Application* Bruno::CreateApplication(int argc, char** argv)
 	parameters.WindowWidth = 1000;
 
 	auto currentPath = std::filesystem::current_path();
-	parameters.WorkingDirectory = currentPath.parent_path().parent_path() / "Content";
+	parameters.WorkingDirectory = currentPath.parent_path().parent_path() / "Examples" / "HelloWorld";
 
 	auto projectPath = parameters.WorkingDirectory;
 	return new EditorGame(parameters, projectPath);

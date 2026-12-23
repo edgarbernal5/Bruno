@@ -32,23 +32,52 @@ namespace Bruno
 
     void UploadContext::UploadTexture(ID3D12Resource* destTexture, const D3D12_SUBRESOURCE_DATA& subResourceData)
     {
+        UploadTexture(destTexture, &subResourceData, 1, 0);
+    }
+
+    void UploadContext::UploadTexture(ID3D12Resource* destTexture, const D3D12_SUBRESOURCE_DATA* subResourceData,
+        uint32_t subResourceCount, uint32_t firstSubresource)
+    {
+        if (!destTexture || !subResourceData || subResourceCount == 0)
+        {
+            return;
+        }
+
         UINT64 requiredSize = 0;
-        auto textureDesc = destTexture->GetDesc();
+        const auto textureDesc = destTexture->GetDesc();
         m_device.GetNativeDevice()->GetCopyableFootprints(
-            &textureDesc, 0, 1, 0, nullptr, nullptr, nullptr, &requiredSize);
+            &textureDesc,
+            firstSubresource,
+            subResourceCount,
+            0,
+            nullptr,
+            nullptr,
+            nullptr,
+            &requiredSize);
+
+        if (requiredSize == 0)
+        {
+            throw std::runtime_error("GetCopyableFootprints devolvio un tamano requerido de 0.");
+        }
 
         auto intermediateBuffer = CreateIntermediateBuffer(requiredSize);
 
-        // Actualizamos subrecursos usando la metadata que DirectXTK ya calculó
-        UpdateSubresources(
-            m_commandList.Get(), 
-            destTexture, 
-            intermediateBuffer.Get(), 
-            0, 0, 1, 
-            &subResourceData
-        );
+        // Actualizamos todos los subrecursos en un único buffer intermedio
+        const UINT64 copiedBytes = UpdateSubresources(
+            m_commandList.Get(),
+            destTexture,
+            intermediateBuffer.Get(),
+            0,
+            firstSubresource,
+            subResourceCount,
+            subResourceData);
 
-        m_intermediateBuffers.push_back(intermediateBuffer);
+        if (copiedBytes == 0)
+        {
+            throw std::runtime_error("Fallo UpdateSubresources al subir los subrecursos de la textura.");
+        }
+
+        m_intermediateBuffers.push_back(std::move(intermediateBuffer));
     }
 
     void UploadContext::ClearGarbage()

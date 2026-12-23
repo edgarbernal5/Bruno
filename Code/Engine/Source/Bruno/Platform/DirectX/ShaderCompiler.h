@@ -4,6 +4,7 @@
 #include <string>
 #include <wrl/client.h>
 #include <dxcapi.h>
+#include <filesystem>
 
 namespace Bruno
 {

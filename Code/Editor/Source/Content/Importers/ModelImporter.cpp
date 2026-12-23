@@ -4,12 +4,23 @@
 #include "Berta/Core/Base.h"
 #include "Bruno/Content/AssetRegistry.h"
 #include "Bruno/Content/CookedCache.h"
-#include "Bruno/Content/Serialization/Models/EnumTypes.h"
+#include "Bruno/Content/Serialization/MaterialSerialization.h"
+#include "Bruno/Content/Serialization/ModelSerialization.h"
 #include "Bruno/Core/StringHelpers.h"
 #include "Bruno/Renderer/Materials/Material.h"
 
 namespace Bruno
 {
+	namespace
+	{
+		constexpr std::array<std::wstring_view, 7> kModelExtensions = { L".fbx", L".obj", L".gltf", L".glb", L".3ds", L".ase", L".stl" };
+	}
+	
+	std::span<const std::wstring_view> ModelImporter::GetSupportedExtensions() const
+	{
+		return kModelExtensions;
+	}
+
 	bool ModelImporter::TryImport(const AssetMetadata& metadata, AssetImporterContext& context, std::shared_ptr<Asset>& outputAsset)
 	{
 		Assimp::Importer importer;
@@ -32,7 +43,7 @@ namespace Bruno
 		importer.SetPropertyInteger(AI_CONFIG_PP_FD_REMOVE, true);
 
 		auto assetFilename = context.GetAbsolutePath(metadata.Filename);
-		const aiScene* aiScene = importer.ReadFile(WStringToString(assetFilename), flags);
+		const aiScene* aiScene = importer.ReadFile(ToUtf8(assetFilename), flags);
 		if (aiScene == nullptr)
 		{
 			return false;
@@ -42,7 +53,7 @@ namespace Bruno
 		if (aiScene->HasMaterials())
 		{
 			std::filesystem::path directory = assetFilename;
-			ProcessMaterials(aiScene, directory.parent_path(), materials, context);
+			ProcessMaterials(aiScene, directory.parent_path(), materials, metadata, context);
 		}
 
 		std::vector<ModelVertex> vertices;
@@ -60,9 +71,13 @@ namespace Bruno
 		}
 
 		std::vector<ModelNode> modelNodes;
-		auto& rootNode = modelNodes.emplace_back();
-		rootNode.Parent = ModelNode::NullNode;
-		ProcessNode(aiScene->mRootNode, 0, modelNodes, meshes, Math::Matrix::Identity);
+		if (aiScene->mRootNode)
+		{
+			auto& rootNode = modelNodes.emplace_back();
+			rootNode.Parent = ModelNode::NullNode;
+			ProcessNode(aiScene->mRootNode, 0, modelNodes, meshes, Math::Matrix::Identity);
+		
+		}
 		
 		std::vector<ModelLight> modelLights;
 		ProcessLights(aiScene, modelLights);
@@ -70,68 +85,151 @@ namespace Bruno
 		// ==========================================================
 		// Cálculo del Bounding Box Global del Modelo
 		// ==========================================================
-		Math::BoundingBox modelAABB;
-		bool isFirstMesh = true;
+		Math::BoundingBox modelAABB{};
+		bool hasGlobalBounds = false;
 
-		for (const auto& mesh : meshes)
+		std::vector<SubmeshPayloadDesc> submeshes;
+		submeshes.reserve(meshes.size());
+
+		for (size_t i = 0; i < meshes.size(); ++i)
 		{
-			Math::BoundingBox transformedSubmeshAABB;
-			mesh->GetBoundingBox().Transform(transformedSubmeshAABB, mesh->GetTransform());
-
-			if (isFirstMesh)
+			const auto& mesh = meshes[i];
+			if (!mesh)
 			{
-				modelAABB = transformedSubmeshAABB;
-				isFirstMesh = false;
+				return false;
+			}
+
+			SubmeshPayloadDesc sub{};
+			sub.BaseVertex  = mesh->GetBaseVertex();
+			sub.BaseIndex   = mesh->GetBaseIndex();
+			sub.VertexCount = mesh->GetVertexCount();
+			sub.IndexCount  = mesh->GetIndexCount();
+
+			const uint32_t matIdx = mesh->GetMaterialIndex();
+			if (matIdx < materials.size() && materials[matIdx])
+			{
+				sub.MaterialIndex  = matIdx;
+				sub.MaterialHandle = materials[matIdx]->GetHandle();
 			}
 			else
 			{
-				Math::BoundingBox::CreateMerged(modelAABB, modelAABB, transformedSubmeshAABB);
+				sub.MaterialIndex  = 0xFFFFFFFFu;
+				sub.MaterialHandle = 0;
 			}
+
+			// Evita propagar FLT_MAX/-FLT_MAX si una submesh viene vacía
+			if (sub.VertexCount > 0u)
+			{
+				const Math::BoundingBox& subBox = mesh->GetBoundingBox();
+				sub.BoundsMin[0] = subBox.Center.x - subBox.Extents.x;
+				sub.BoundsMin[1] = subBox.Center.y - subBox.Extents.y;
+				sub.BoundsMin[2] = subBox.Center.z - subBox.Extents.z;
+				sub.BoundsMax[0] = subBox.Center.x + subBox.Extents.x;
+				sub.BoundsMax[1] = subBox.Center.y + subBox.Extents.y;
+				sub.BoundsMax[2] = subBox.Center.z + subBox.Extents.z;
+
+				Math::BoundingBox transformedSubBox;
+				subBox.Transform(transformedSubBox, mesh->GetTransform());
+
+				if (!hasGlobalBounds)
+				{
+					modelAABB = transformedSubBox;
+					hasGlobalBounds = true;
+				}
+				else
+				{
+					Math::BoundingBox::CreateMerged(modelAABB, modelAABB, transformedSubBox);
+				}
+			}
+
+			submeshes.push_back(sub);
 		}
 		
-		// COCINAR MDL1 A DISCO MIENTRAS vertices E indices SIGUEN EN MEMORIA LOCAL
-		ModelPayloadData cookDesc{};
-		cookDesc.Name = metadata.FilePath.stem().string();
-		cookDesc.VertexStride = sizeof(ModelVertex);
-		cookDesc.VertexCount = static_cast<uint32_t>(vertices.size());
-		cookDesc.Use16BitIndices = false;
-		cookDesc.VertexBytes = std::span<const uint8_t>(
-			reinterpret_cast<const uint8_t*>(vertices.data()),
-			vertices.size() * sizeof(ModelVertex));
-		cookDesc.IndexBytes = std::span<const uint8_t>(
-			reinterpret_cast<const uint8_t*>(indices.data()),
-			indices.size() * sizeof(uint32_t));
+		std::vector<std::string> nodeNames(modelNodes.size());
+	    std::vector<ModelNodePayloadView> nodeViews;
+	    nodeViews.reserve(modelNodes.size());
+
+	    for (size_t i = 0; i < modelNodes.size(); ++i)
+	    {
+	        const ModelNode& srcNode = modelNodes[i];
+	        nodeNames[i] = Berta::StringUtils::WideToUTF8(srcNode.Name); // Helper UTF-8 (ej. WideCharToMultiByte CP_UTF8)
+
+	        ModelNodePayloadView nodeView{};
+	        nodeView.Name = nodeNames[i];
+	        nodeView.ParentIndex = (srcNode.Parent == ModelNode::NullNode)
+	            ? -1
+	            : static_cast<int32_t>(srcNode.Parent);
+	        nodeView.LocalTransform = srcNode.LocalTransform;
+	        nodeView.MeshIndices = std::span<const uint32_t>(
+	            srcNode.Meshes.data(),
+	            srcNode.Meshes.size());
+
+	        nodeViews.push_back(nodeView);
+	    }
+
+	    // 5. Cocinar MDL1 a CookedCache sin copiar vertices/indices a otro vector
+	    if (!vertices.empty() && !indices.empty())
+	    {
+	        // Si metadata.Filename puede tener caracteres no-ASCII, usa conversión explícita a UTF-8
+	        const std::string modelName = metadata.Filename.stem().string();
+
+	        ModelPayloadView cookDesc{};
+	        cookDesc.Name                  = modelName;
+	        cookDesc.VertexStride          = sizeof(ModelVertex);
+	        cookDesc.VertexCount           = static_cast<uint32_t>(vertices.size());
+	        cookDesc.IndexCount            = static_cast<uint32_t>(indices.size());
+	        cookDesc.IndexElementSizeBytes = sizeof(uint32_t);
+
+	        if (hasGlobalBounds)
+	        {
+	            cookDesc.BoundsMin[0] = modelAABB.Center.x - modelAABB.Extents.x;
+	            cookDesc.BoundsMin[1] = modelAABB.Center.y - modelAABB.Extents.y;
+	            cookDesc.BoundsMin[2] = modelAABB.Center.z - modelAABB.Extents.z;
+	            cookDesc.BoundsMax[0] = modelAABB.Center.x + modelAABB.Extents.x;
+	            cookDesc.BoundsMax[1] = modelAABB.Center.y + modelAABB.Extents.y;
+	            cookDesc.BoundsMax[2] = modelAABB.Center.z + modelAABB.Extents.z;
+	        }
+
+	        cookDesc.Submeshes = submeshes;
+	        cookDesc.Nodes     = nodeViews;
+	        cookDesc.VertexBytes = std::span<const uint8_t>(
+	            reinterpret_cast<const uint8_t*>(vertices.data()),
+	            vertices.size() * sizeof(ModelVertex));
+	        cookDesc.IndexBytes = std::span<const uint8_t>(
+	            reinterpret_cast<const uint8_t*>(indices.data()),
+	            indices.size() * sizeof(uint32_t));
+
+	        std::vector<uint8_t> mdlPayload;
+	        if (SerializeModelPayloadView(cookDesc, mdlPayload))
+	        {
+	            context.StoreCookedPayload(
+	                metadata.Handle,
+	                AssetType::Model,
+	                AssetCookVersions::Model,
+	                metadata.SourceHash,
+	                /*preferCompression=*/true,
+	                mdlPayload);
+	        }
+	        else
+	        {
+	            BR_CORE_ERROR("ModelImporter: Fallo al serializar payload MDL1 para '{}'.", modelName);
+	        }
+	    }
+
+	    // 6. Construir el Model final (si tu rama conserva copia CPU, pasa std::move;
+	    //    si ya es GPU-only, reemplaza por Model::CreateFromRawBuffers(...))
+	    auto newModel = std::make_shared<Model>(
+	        std::move(vertices),
+	        std::move(indices),
+	        std::move(materials),
+	        std::move(meshes),
+	        std::move(modelNodes),
+	        std::move(modelLights),
+	        modelAABB);
 		
-		// Rellenar cookDesc.Submeshes (con material->GetHandle()) y cookDesc.Nodes...
-		for (size_t i = 0; i < meshes.size(); ++i)
-		{
-			SubmeshPayloadData sub{};
-			sub.BaseVertex = meshes[i]->GetBaseVertex();
-			sub.BaseIndex = meshes[i]->GetBaseIndex();
-			sub.IndexCount = meshes[i]->GetIndexCount();
-			sub.VertexCount = meshes[i]->GetVertexCount();
-			sub.MaterialHandle = (meshes[i]->GetMaterialIndex() < materials.size())
-				? materials[meshes[i]->GetMaterialIndex()]->GetHandle()
-				: AssetHandle{ 0 };
-			cookDesc.Submeshes.push_back(sub);
-		}
-		
-		std::vector<uint8_t> mdlPayload;
-		if (SerializeModelPayloadData(cookDesc, mdlPayload))
-		{
-			context.StoreCookedPayload(
-				metadata.Handle,
-				AssetType::Model,
-				AssetCookVersions::Model,
-				metadata.SourceHash,
-				/*preferCompression=*/true,
-				mdlPayload
-			);
-		}
+	    newModel->SetHandle(metadata.Handle);
 		
 		std::wstring name = Berta::StringUtils::UTF8ToWide(aiScene->mName.C_Str());
-		auto newModel = std::make_shared<Model>(std::move(vertices), std::move(indices), std::move(materials), std::move(meshes), std::move(modelNodes), std::move(modelLights), modelAABB);
-		newModel->SetHandle(metadata.Handle);
 		newModel->SetName(name);
 
 		outputAsset = std::move(newModel);
@@ -245,7 +343,7 @@ namespace Bruno
 		}
 	}
 
-	void ModelImporter::ProcessMaterials(const aiScene* aiScene, const std::wstring& directory, std::vector<std::shared_ptr<Material>>& materials, AssetImporterContext& context)
+	void ModelImporter::ProcessMaterials(const aiScene* aiScene, const std::wstring& directory, std::vector<std::shared_ptr<Material>>& materials, const AssetMetadata& metadata, AssetImporterContext& context)
 	{
 		std::unordered_map<std::string, uint32_t> nameOccurrences;
 		
@@ -271,6 +369,19 @@ namespace Bruno
 				: ("mat:" + baseName + "#" + std::to_string(occurrence));
 
 			context.RegisterSubAsset(subAssetKey, materialContent);
+			std::vector<uint8_t> matPayload;
+			
+			if (SerializeMaterialToPayload(*materialContent, matPayload))
+			{
+				context.StoreCookedPayload(
+					materialContent->GetHandle(),
+					AssetType::Material,
+					AssetCookVersions::Material,
+					metadata.SourceHash,
+					/*preferCompression=*/true,
+					matPayload);
+			}
+			
 			materials.emplace_back(std::move(materialContent));
 		}
 	}

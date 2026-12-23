@@ -5,6 +5,7 @@
 #include "Bruno/Content/Serialization/ShaderSerialization.h"
 #include "Bruno/Platform/DirectX/Shader.h"
 #include "Bruno/Platform/DirectX/ShaderCompiler.h"
+#include "Content/EditorAssetManager.h"
 
 namespace Bruno
 {
@@ -142,7 +143,7 @@ namespace Bruno
         return kShaderExtensions;
     }
 
-    bool ShaderImporter::TryImport(const AssetMetadata& metadata, AssetImporterContext& context, std::shared_ptr<Asset>& outputAsset) const
+    bool ShaderImporter::TryImport(const AssetMetadata& metadata, AssetImporterContext& context, std::shared_ptr<Asset>& outputAsset)
     {
         outputAsset.reset();
 
@@ -157,7 +158,7 @@ namespace Bruno
         {
             if (!ParseShaderManifest(absolutePath, mainHlslPath, stages))
             {
-                //BT_CORE_ERROR("ShaderImporter: Manifiesto .bshader invalido '{}'.", absolutePath.string());
+                BR_CORE_ERROR("ShaderImporter: Manifiesto .bshader invalido '{}'.", absolutePath.string());
                 return false;
             }
         }
@@ -171,8 +172,7 @@ namespace Bruno
             {
                 if (!ParseShaderManifest(companionManifest, mainHlslPath, stages))
                 {
-                    //BT_CORE_ERROR("ShaderImporter: Manifiesto compañero invalido '{}'.",
-                    //    companionManifest.string());
+                    BR_CORE_ERROR("ShaderImporter: Manifiesto compañero invalido '{}'.", companionManifest.string());
                     return false;
                 }
             }
@@ -229,8 +229,7 @@ namespace Bruno
 
             if (!result.Success || !result.Bytecode)
             {
-                //BT_CORE_ERROR("ShaderImporter: Fallo compilacion de etapa {} en '{}'.",
-                //   static_cast<uint32_t>(stageDesc.Stage), mainHlslPath.string());
+                BR_CORE_ERROR("ShaderImporter: Fallo compilacion de etapa {} en '{}'.", static_cast<uint32_t>(stageDesc.Stage), mainHlslPath.string());
                 return false;
             }
 
@@ -300,8 +299,7 @@ namespace Bruno
                 /*preferCompression=*/true,
                 shdPayload))
             {
-                //BT_CORE_WARN("ShaderImporter: No se pudo guardar CookedCache para '{}'.",
-                //    mainHlslPath.string());
+                BR_CORE_WARN("ShaderImporter: No se pudo guardar CookedCache para '{}'.", mainHlslPath.string());
             }
         }
 

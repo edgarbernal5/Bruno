@@ -1,6 +1,8 @@
 ﻿#include "brepch.h"
 #include "GizmoService.h"
 
+#include "Bruno/Core/Logging/LogFormatters.h"
+
 #include "Bruno/Platform/DirectX/GraphicsDevice.h"
 #include "Bruno/Platform/DirectX/GraphicsContext.h"
 #include "Bruno/Platform/DirectX/GraphicsPipelineState.h"
@@ -266,7 +268,7 @@ namespace Bruno
 
         m_currentAxis = selectedAxis;
 
-        BR_CORE_TRACE << "selectedAxis = " << static_cast<int>(selectedAxis) << std::endl;
+        BR_CORE_TRACE("selectedAxis = {}", static_cast<int>(selectedAxis));
         if (m_currentAxis == GizmoAxis::None)
         {
             return false;
@@ -1210,6 +1212,6 @@ namespace Bruno
         }
 
         m_selectionState.m_currentGizmoPlane = Math::Plane(planeNormal, planeD);
-        BR_CORE_TRACE << "selected plane: " << m_selectionState.m_currentGizmoPlane << std::endl;
+        BR_CORE_TRACE("selected plane: {}", m_selectionState.m_currentGizmoPlane);
     }
 }

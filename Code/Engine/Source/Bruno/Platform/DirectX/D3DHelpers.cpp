@@ -4,15 +4,35 @@
 #include "GraphicsDevice.h"
 #include "Berta/Core/Base.h"
 #include "Berta/Core/Log.h"
+#include "Bruno/Core/StringHelpers.h"
 
 namespace Bruno
 {
     void ThrowIfFailed(HRESULT hr)
     {
-#if BT_DEBUG
-        if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_HUNG)
+#if BR_DEBUG
+        if (hr == DXGI_ERROR_DEVICE_REMOVED ||
+            hr == DXGI_ERROR_DEVICE_HUNG ||
+            hr == DXGI_ERROR_DEVICE_RESET ||
+            hr == DXGI_ERROR_DRIVER_INTERNAL_ERROR)
         {
             auto nativeDevice = Graphics::GetDevice()->GetNativeDevice();
+            
+            const HRESULT reason = nativeDevice->GetDeviceRemovedReason();
+            auto safeUtf8 = [](const wchar_t* wstr) -> std::string
+            {
+                return (wstr && wstr[0] != L'\0')
+                    ? Bruno::ToUtf8(wstr)
+                    : std::string("Unnamed");
+            };
+            std::string report;
+            report.reserve(1024);
+            std::format_to(
+                std::back_inserter(report),
+                "[DRED] Device removed (hr=0x{:08X}, reason=0x{:08X})",
+                static_cast<uint32_t>(hr),
+                static_cast<uint32_t>(reason));
+            
             Microsoft::WRL::ComPtr<ID3D12DeviceRemovedExtendedData> dred;
             if (SUCCEEDED(nativeDevice->QueryInterface(IID_PPV_ARGS(&dred))))
             {
@@ -21,15 +41,32 @@ namespace Bruno
                 {
                     for (const auto* node = breadcrumbs.pHeadAutoBreadcrumbNode; node != nullptr; node = node->pNext)
                     {
-                        UINT32 lastOp = node->pLastBreadcrumbValue ? *node->pLastBreadcrumbValue : 0;
-                        BR_CORE_TRACE << "[DRED] CmdList: " << Berta::StringUtils::WideToUTF8(node->pCommandListDebugNameW)
-                                  << " | Ultimo comando ejecutado: " << lastOp << "/" << node->BreadcrumbCount << "\n";
+                        const UINT32 lastOp = node->pLastBreadcrumbValue ? *node->pLastBreadcrumbValue : 0;
 
-                        UINT32 start = (lastOp > 5) ? (lastOp - 5) : 0;
-                        UINT32 end   = std::min<uint32_t>(node->BreadcrumbCount, lastOp + 3);
-                        for (UINT32 i = start; i < end; ++i)
+                        // Opcional: omite command lists completadas para no enterrar la que falló con GBV
+                        if (node->BreadcrumbCount > 0 && lastOp >= node->BreadcrumbCount)
+                            continue;
+                        
+                        std::format_to(
+                            std::back_inserter(report),
+                            "\n  [DRED] CmdList: {} | Ultimo comando ejecutado: {}/{}",
+                            safeUtf8(node->pCommandListDebugNameW),
+                            lastOp,
+                            node->BreadcrumbCount);
+                        if (node->pCommandHistory && node->BreadcrumbCount > 0)
                         {
-                            BR_CORE_TRACE << "   Op[" << i << "] = " << static_cast<int>(node->pCommandHistory[i]) << "\n";
+                            const UINT32 clampedLast = (std::min)(lastOp, node->BreadcrumbCount);
+                            const UINT32 start = (clampedLast > 5) ? (clampedLast - 5) : 0;
+                            const UINT32 end = (std::min)(node->BreadcrumbCount, clampedLast + 3);
+
+                            for (UINT32 i = start; i < end; ++i)
+                            {
+                                std::format_to(
+                                    std::back_inserter(report),
+                                    "\n     Op[{}] = {}",
+                                    i,
+                                    static_cast<int>(node->pCommandHistory[i]));
+                            }
                         }
                     }
                 }
@@ -37,32 +74,44 @@ namespace Bruno
                 D3D12_DRED_PAGE_FAULT_OUTPUT pageFault = {};
                 if (SUCCEEDED(dred->GetPageFaultAllocationOutput(&pageFault)) && pageFault.PageFaultVA != 0)
                 {
-                    BR_CORE_TRACE << "[DRED] PageFaultVA: 0x"
-                              << std::hex << std::uppercase << std::setw(16) << std::setfill('0')
-                              << pageFault.PageFaultVA
-                              << std::dec << std::setfill(' ') << "\n";
+                    std::format_to(
+                        std::back_inserter(report),
+                        "\n  [DRED] PageFaultVA: 0x{:016X}",
+                        pageFault.PageFaultVA);
 
-                    for (auto* n = pageFault.pHeadExistingAllocationNode; n != nullptr; n = n->pNext)
+                    for (const auto* n = pageFault.pHeadExistingAllocationNode;
+                         n != nullptr;
+                         n = n->pNext)
                     {
                         if (n->ObjectNameW)
                         {
-                            BR_CORE_TRACE << "   [Existente] " << Berta::StringUtils::WideToUTF8(n->ObjectNameW) << "\n";
+                            std::format_to(
+                                std::back_inserter(report),
+                                "\n     [Existente] {}",
+                                safeUtf8(n->ObjectNameW));
                         }
                     }
 
-                    for (auto* n = pageFault.pHeadRecentFreedAllocationNode; n != nullptr; n = n->pNext)
+                    for (const auto* n = pageFault.pHeadRecentFreedAllocationNode;
+                         n != nullptr;
+                         n = n->pNext)
                     {
                         if (n->ObjectNameW)
                         {
-                            BR_CORE_TRACE << "   [Liberado]  " << Berta::StringUtils::WideToUTF8(n->ObjectNameW) << "\n";
+                            std::format_to(
+                                std::back_inserter(report),
+                                "\n     [Liberado]  {}",
+                                safeUtf8(n->ObjectNameW));
                         }
                     }
                 }
 
-                BR_CORE_TRACE << std::endl;
+                // Un único evento atómico + Flush() automático antes de lanzar la excepción
+                BR_CORE_ERROR("{}", report);
             }
         }
 #endif
+        
         if (FAILED(hr))
         {
             throw com_exception(hr);

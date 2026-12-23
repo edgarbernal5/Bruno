@@ -137,7 +137,7 @@ namespace Bruno
         Microsoft::WRL::ComPtr<IDxcBlobEncoding> sourceBlob;
         if (FAILED(m_utils->LoadFile(filePath.c_str(), nullptr, &sourceBlob)) || !sourceBlob)
         {
-            //BT_CORE_ERROR("ShaderCompiler: No se pudo leer '{}'.", filePath.string());
+            BR_CORE_ERROR("ShaderCompiler: No se pudo leer '{}'.", filePath.string());
             return output;
         }
 
@@ -187,7 +187,7 @@ namespace Bruno
 
         if (FAILED(compileHr) || !compileResult)
         {
-            //BT_CORE_ERROR("ShaderCompiler: Error interno DXC compilando '{}'.", filePath.string());
+            BR_CORE_ERROR("ShaderCompiler: Error interno DXC compilando '{}'.", filePath.string());
             return output;
         }
 
@@ -195,7 +195,7 @@ namespace Bruno
         compileResult->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&errors), nullptr);
         if (errors && errors->GetStringLength() > 0)
         {
-            //BT_CORE_ERROR("ShaderCompiler ({}):\n{}", filePath.string(), errors->GetStringPointer());
+            BR_CORE_ERROR("ShaderCompiler ({}):\n{}", filePath.string(), errors->GetStringPointer());
         }
 
         HRESULT status = E_FAIL;

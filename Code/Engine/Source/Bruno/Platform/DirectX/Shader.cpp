@@ -5,20 +5,6 @@ namespace Bruno
 {
     BR_RTTI_DEFINITIONS(Shader);
 
-    ShaderCompileDesc::operator bool() const
-    {
-        return !FilePath.empty() && !EntryPoint.empty() && !Profile.empty();
-    }
-
-    size_t ShaderCompileDesc::ComputeHash() const
-    {
-        size_t seed = 0;
-        HashCombine(seed, FilePath);
-        HashCombine(seed, EntryPoint);
-        HashCombine(seed, Profile);
-        return seed;
-    }
-
     ShaderProgram::ShaderProgram(ShaderStage stage, Microsoft::WRL::ComPtr<IDxcBlob> byteCode,
         std::string entryPoint,
         std::wstring profile,
@@ -48,7 +34,7 @@ namespace Bruno
     {
     }
     
-    void Shader::SetProgram(ShaderStage stage, std::unique_ptr<ShaderProgram> program)
+    void Shader::SetProgram(ShaderStage stage, std::shared_ptr<ShaderProgram> program)
     {
         switch (stage)
         {
@@ -56,6 +42,18 @@ namespace Bruno
         case ShaderStage::Pixel:   m_pixelProgram   = std::move(program); break;
         case ShaderStage::Compute: m_computeProgram = std::move(program); break;
         default: break;
+        }
+    }
+
+    std::shared_ptr<ShaderProgram> Shader::GetProgramShared(ShaderStage stage) const
+    
+    {
+        switch (stage)
+        {
+        case ShaderStage::Vertex:  return m_vertexProgram;
+        case ShaderStage::Pixel:   return m_pixelProgram;
+        case ShaderStage::Compute: return m_computeProgram;
+        default:                   return nullptr;
         }
     }
 }

@@ -2,13 +2,18 @@
 
 #include "Asset.h"
 #include "Bruno/Core/RTTI.h"
+#include "Bruno/Core/Assert.h"
 #include <functional>
 #include <future>
 #include <shared_mutex>
+#include <span>
 
 namespace Bruno
 {
 	class Scene;
+	
+	using ScenePayload = std::vector<uint8_t>;
+	using ScenePayloadPtr = std::shared_ptr<const ScenePayload>;
 
 	class AbstractAssetManager : public RTTI
 	{
@@ -79,29 +84,59 @@ namespace Bruno
 		}
 		
 		// --- Ruta específica para Escenas (siempre devuelve una instancia nueva) ---
-		virtual std::shared_ptr<Scene> LoadScene(AssetHandle sceneHandle, std::vector<AssetHandle>* outPipelineShaderHandles = nullptr) = 0;
+		std::shared_ptr<Scene> LoadScene(AssetHandle sceneHandle, std::vector<AssetHandle>* outPipelineShaderHandles = nullptr);
+		
+		// Gestión explícita de snapshots SCN1 inmutables (Editor Save/Load, PIE, Hot-Reload, Runtime cleanup)
+		void CacheScenePayload(AssetHandle handle, ScenePayloadPtr payload);
+		void UnloadScenePayload(AssetHandle handle);
+		void ClearScenePayloadCache();
+		[[nodiscard]] bool HasCachedScenePayload(AssetHandle handle) const;
 		
 		virtual void GarbageCollect(size_t maxToFree = 16) = 0;
 		
-		bool IsMemoryAsset(const AssetHandle& handle);
+		[[nodiscard]] bool IsMemoryAsset(const AssetHandle& handle);
 		virtual void RequestAssetAsync(const AssetHandle& assetHandle, std::function<void(std::shared_ptr<Asset>)> onLoadedCallback) = 0;
 		virtual void UnloadAsset(const AssetHandle& assetHandle) = 0;
 
 	protected:
+		// Único hook virtual puro específico de escenas
+		virtual ScenePayloadPtr LoadScenePayloadFromStorage(AssetHandle handle) = 0;
+		
+		// Hooks opcionales de batching GPU y post-deserialización (Runtime los sobreescribe)
+		virtual void BeginLoadBatch() {}
+		virtual void EndLoadBatch() {}
+		virtual void OnSceneInstantiated(Scene& scene);
+		
+		// Permite validar tipo sin acoplar la base a AssetRegistry o PakEntry
+		virtual AssetType GetAssetType(AssetHandle handle) const
+		{
+			(void)handle;
+			return AssetType::None;
+		}
+		
 		// Única puerta de deserialización compartida por Editor y Runtime.
-		// Debe llamarse SIEMPRE fuera de cualquier mutex de caché (porque vuelve a invocar GetAsset).
-		std::shared_ptr<Scene> InstantiateSceneFromPayload(
+		// Debe llamarse SIEMPRE fuera de m_cacheMutex y m_assetMutex.
+		std::shared_ptr<Scene> InstantiateSceneFromBytes(
 			AssetHandle sceneHandle,
-			std::span<const uint8_t> payload,
+			std::span<const uint8_t> sceneBytes,
 			std::vector<AssetHandle>* outPipelineShaderHandles = nullptr);
 		
-		// Mutex de lectura/escritura para Thread-Safety en el JobSystem
-		std::shared_mutex m_assetMutex;
+		ScenePayloadPtr GetOrLoadScenePayload(AssetHandle handle);
+		
+		// Requiere que el caller sostenga m_assetMutex (shared o unique)
+		[[nodiscard]] bool IsMemoryAssetUnlocked(const AssetHandle& handle) const;
+		
+		// Orden de locks estricto:
+		//   1) m_cacheMutex es lock hoja (nunca adquiere m_assetMutex ni hace I/O).
+		//   2) m_assetMutex nunca se retiene durante I/O, TryImport, callbacks o deserialización.
+		mutable std::shared_mutex m_assetMutex;
+		mutable std::mutex m_cacheMutex;
 		
 		std::unordered_map<AssetHandle, std::shared_ptr<Asset>> m_loadedAssets;
 		std::unordered_map<AssetHandle, std::shared_ptr<Asset>> m_memoryAssets;
 		
 		// EL MAPA TEMPORAL: Rastreará los assets que están en proceso de importación
 		std::unordered_map<AssetHandle, std::shared_future<std::shared_ptr<Asset>>> m_pendingAssets;
+		std::unordered_map<AssetHandle, ScenePayloadPtr> m_scenePayloadCache;
 	};
 }

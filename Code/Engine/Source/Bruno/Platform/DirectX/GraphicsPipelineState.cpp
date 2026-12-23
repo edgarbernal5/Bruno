@@ -62,6 +62,12 @@ namespace Bruno
 
     void GraphicsPipelineState::Initialize(const GraphicsPipelineStateDesc& psoDesc)
     {
+        if (!psoDesc.RootSignature)
+        {
+            BR_CORE_ERROR("GraphicsPipelineState::Initialize: RootSignature es nullptr.");
+            return;
+        }
+        
         D3D12_GRAPHICS_PIPELINE_STATE_DESC d3dDesc = {};
         
         std::vector<D3D12_INPUT_ELEMENT_DESC> dx12Layout;
@@ -91,17 +97,30 @@ namespace Bruno
         d3dDesc.InputLayout = { dx12Layout.data(), static_cast<UINT>(dx12Layout.size()) };
         d3dDesc.pRootSignature = psoDesc.RootSignature->GetNative();
         
-        if (psoDesc.VertexShaderDesc)
+        // Mantenemos vivos los shared_ptr hasta que CreateGraphicsPipelineState retorne
+        std::shared_ptr<ShaderProgram> vertexShader = psoDesc.VertexShader
+            ? psoDesc.VertexShader
+            : (psoDesc.VertexShaderDesc ? ShaderLibrary::GetOrLoad(psoDesc.VertexShaderDesc) : nullptr);
+
+        std::shared_ptr<ShaderProgram> pixelShader = psoDesc.PixelShader
+            ? psoDesc.PixelShader
+            : (psoDesc.PixelShaderDesc ? ShaderLibrary::GetOrLoad(psoDesc.PixelShaderDesc) : nullptr);
+
+        if (!vertexShader || !vertexShader->IsValid())
         {
-            auto vertexShader = ShaderLibrary::GetOrCompile(psoDesc.VertexShaderDesc);
-            
-            d3dDesc.VS = vertexShader->GetNativeByteCode();
+            BR_CORE_ERROR("GraphicsPipelineState::Initialize: VertexShader inválido o faltante.");
+            return;
         }
-        
-        if (psoDesc.PixelShaderDesc)
+        d3dDesc.VS = vertexShader->GetNativeByteCode();
+
+        // PixelShader es opcional (ej. pase de sombras CSM solo profundidad)
+        if (psoDesc.PixelShader || psoDesc.PixelShaderDesc)
         {
-            auto pixelShader = ShaderLibrary::GetOrCompile(psoDesc.PixelShaderDesc);
-            
+            if (!pixelShader || !pixelShader->IsValid())
+            {
+                BR_CORE_ERROR("GraphicsPipelineState::Initialize: PixelShader inválido o faltante.");
+                return;
+            }
             d3dDesc.PS = pixelShader->GetNativeByteCode();
         }
         

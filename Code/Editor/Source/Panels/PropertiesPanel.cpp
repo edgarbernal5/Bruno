@@ -34,7 +34,7 @@ namespace Bruno
 
 		m_selectionChangedHandleId = m_sceneDocument->SelectionChanged.connect([&](const std::vector<UUID>& selection)
 		{
-			BR_CORE_TRACE << "selection changed / selection.size = " << selection.size() << std::endl;
+			BR_CORE_TRACE("selection changed / selection.size = {}", selection.size());
 
 			Berta::ControlDrawBatch batchGuard(m_propertyGrid);
 			
@@ -506,7 +506,7 @@ namespace Bruno
 		
 		m_propertyGrid.GetEvents().PropertyChanged.Connect([this](const Berta::ArgPropertyGrid& args)
 		{
-			BR_CORE_TRACE << "property_changed / grid. label = " << args.Property.GetLabel() << ". value = " << Berta::StringUtils::WideToUTF8(args.Property.GetValueAsString()) << std::endl;
+			BR_CORE_TRACE("property_changed / grid. label = {}. value = {}", args.Property.GetLabel(), Berta::StringUtils::WideToUTF8(args.Property.GetValueAsString()));
 		});
 		
 		m_nameUpdateConnection = m_sceneDocument->GetScene()->OnComponentUpdated<NameComponent>().connect<&PropertiesPanel::OnComponentUpdated>(this);

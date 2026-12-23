@@ -148,7 +148,7 @@ namespace Bruno
             }
 
 #if defined(_WIN32)
-            if (src.size() > static_cast<size_t>(std::numeric_limits<int>::max()))
+            if (src.size() > static_cast<size_t>((std::numeric_limits<int>::max)()))
             {
                 return false;
             }
@@ -253,8 +253,8 @@ namespace Bruno
                 return;
             }
 
-            const void* bytecodePtr = program->GetBytecodeData();
-            const size_t bytecodeSize = program->GetBytecodeSize();
+            const void* bytecodePtr = program->GetBytecodeView().Data;
+            const size_t bytecodeSize = program->GetBytecodeView().Size;
             if (!bytecodePtr || bytecodeSize == 0u)
             {
                 return;
@@ -266,9 +266,7 @@ namespace Bruno
             view.Profile     = program->GetProfile();
             view.SourcePath  = program->GetSourcePath();
             view.CompileHash = program->GetCompileHash();
-            view.Bytecode    = std::span<const uint8_t>(
-                static_cast<const uint8_t*>(bytecodePtr),
-                bytecodeSize);
+            view.Bytecode    = std::span<const uint8_t>(static_cast<const uint8_t*>(bytecodePtr), bytecodeSize);
             outViews.push_back(view);
         }
     }

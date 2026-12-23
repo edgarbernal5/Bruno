@@ -3,11 +3,10 @@
 #include "Bruno/Core/RTTI.h"
 #include "Bruno/Core/UUID.h"
 #include "Bruno/Content/AssetTypes.h"
+#include "Bruno/Content/AssetHandle.h"
 
 namespace Bruno
 {
-	using AssetHandle = UUID;
-
 	class Asset : public RTTI
 	{
 		BR_RTTI_DECLARATION(Asset, RTTI);

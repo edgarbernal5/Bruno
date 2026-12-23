@@ -9,13 +9,13 @@ namespace Bruno
 	{
 		Log::Initialize();
 
-		BR_CORE_TRACE << "Bruno Engine " << BRUNO_BUILD_ID << std::endl;
-		BR_CORE_TRACE << "Initializing..." << std::endl;
+		BR_CORE_TRACE("Bruno Engine {}", BRUNO_BUILD_ID);
+		BR_CORE_TRACE("Initializing...");
 	}
 
 	void ShutdownCore()
 	{
-		BR_CORE_TRACE << "Shutting down... " << std::endl;
+		BR_CORE_TRACE("Shutting down... ");
 
 		Log::Shutdown();
 	}

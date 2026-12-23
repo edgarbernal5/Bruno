@@ -114,11 +114,7 @@ namespace Bruno
             d3dSubresources.push_back(d3dSub);
         }
 
-        if (d3dSubresources.size() == 1)
-        {
-            uploadContext.UploadTexture(m_resource.Get(), d3dSubresources[0]);
-        }
-        else
+        if (!d3dSubresources.empty())
         {
             uploadContext.UploadTexture(
                 m_resource.Get(),

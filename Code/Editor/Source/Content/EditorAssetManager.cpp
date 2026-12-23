@@ -6,12 +6,10 @@
 #include "Bruno/Content/AssetHasher.h"
 #include "Bruno/Content/CookedCache.h"
 #include "Bruno/Content/Packaging/PakWriter.h"
-#include "Bruno/Content/Serialization/EnumTypes.h"
-#include "Bruno/Content/Serialization/MaterialPayloadSerializer.h"
-#include "Bruno/Content/Serialization/ModelPayloadSerializer.h"
+#include "Bruno/Content/Serialization/MaterialSerialization.h"
+#include "Bruno/Content/Serialization/ModelSerialization.h"
 #include "Bruno/Content/Serialization/SceneSerialization.h"
-#include "Bruno/Content/Serialization/ShaderPayloadSerializer.h"
-#include "Bruno/Content/Serialization/Texture2DPayloadSerializer.h"
+#include "Bruno/Core/BinaryStream.h"
 #include "Bruno/Core/JobSystem.h"
 #include "Bruno/Scene/Scene.h"
 #include "Importers/SceneImporter.h"
@@ -31,8 +29,207 @@ namespace Bruno
 		bool ShouldSkipFile(const std::filesystem::path& filePath)
 		{
 			const std::wstring name = filePath.filename().wstring();
-			const std::wstring ext = filePath.extension().wstring();
-			return name == L"AssetRegistry.breg" || ext == L".tmp" || ext == L".corrupt" || ext == L".bcook";
+			std::wstring ext = filePath.extension().wstring();
+			std::transform(ext.begin(), ext.end(), ext.begin(),
+				[](wchar_t ch) { return (ch >= L'A' && ch <= L'Z') ? static_cast<wchar_t>(ch - L'A' + L'a') : ch; });
+
+			return name == L"AssetRegistry.breg" ||
+				ext == L".tmp" ||
+				ext == L".corrupt" ||
+				ext == L".bcook" ||
+				ext == L".pak";
+		}
+
+		std::filesystem::path StripTrailingSeparator(std::filesystem::path path)
+		{
+			path = path.lexically_normal();
+			if (!path.has_filename() && path.has_parent_path())
+			{
+				path = path.parent_path();
+			}
+			return path;
+		}
+
+		bool EqualsPathSegment(std::wstring_view a, std::wstring_view b)
+		{
+			if (a.size() != b.size())
+			{
+				return false;
+			}
+
+			for (size_t i = 0; i < a.size(); ++i)
+			{
+				wchar_t ca = a[i];
+				wchar_t cb = b[i];
+#ifdef _WIN32
+				if (ca >= L'A' && ca <= L'Z') ca = static_cast<wchar_t>(ca - L'A' + L'a');
+				if (cb >= L'A' && cb <= L'Z') cb = static_cast<wchar_t>(cb - L'A' + L'a');
+#endif
+				if (ca != cb)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		bool IsPathEscapingRoot(const std::filesystem::path& relativePath)
+		{
+			if (relativePath.empty() || relativePath.is_absolute())
+			{
+				return true;
+			}
+
+			const auto first = *relativePath.begin();
+			return first == L"." || first == L"..";
+		}
+
+		std::filesystem::path ResolveProjectRoot(const std::wstring& projectPath)
+		{
+			std::filesystem::path normalized = StripTrailingSeparator(projectPath);
+			if (normalized.has_filename())
+			{
+				std::wstring folder = normalized.filename().wstring();
+				std::transform(folder.begin(), folder.end(), folder.begin(),
+					[](wchar_t ch) { return (ch >= L'A' && ch <= L'Z') ? static_cast<wchar_t>(ch - L'A' + L'a') : ch; });
+				if (folder == L"assets")
+				{
+					return normalized.parent_path();
+				}
+			}
+			return normalized;
+		}
+
+		uint32_t GetCookVersionForType(AssetType type)
+		{
+			switch (type)
+			{
+			case AssetType::Texture2D: return AssetCookVersions::Texture2D;
+			case AssetType::Shader:    return AssetCookVersions::Shader;
+			case AssetType::Material:  return AssetCookVersions::Material;
+			case AssetType::Model:     return AssetCookVersions::Model;
+			case AssetType::Scene:     return AssetCookVersions::Scene;
+			default:                   return 0;
+			}
+		}
+
+		bool AtomicWriteBinaryFile(
+			const std::filesystem::path& fullDiskPath,
+			std::span<const uint8_t> bytes)
+		{
+			std::error_code ec;
+			if (fullDiskPath.has_parent_path())
+			{
+				std::filesystem::create_directories(fullDiskPath.parent_path(), ec);
+				if (ec)
+				{
+					return false;
+				}
+			}
+
+			std::filesystem::path tempPath = fullDiskPath;
+			tempPath += L".tmp";
+
+			bool writeOk = false;
+			{
+				std::ofstream out(tempPath, std::ios::binary | std::ios::trunc);
+				if (out.is_open())
+				{
+					if (!bytes.empty())
+					{
+						out.write(
+							reinterpret_cast<const char*>(bytes.data()),
+							static_cast<std::streamsize>(bytes.size()));
+					}
+					out.flush();
+					out.close();
+					writeOk = !out.fail();
+				}
+			}
+
+			if (!writeOk)
+			{
+				std::filesystem::remove(tempPath, ec);
+				return false;
+			}
+
+			std::filesystem::rename(tempPath, fullDiskPath, ec);
+			if (ec)
+			{
+				std::filesystem::remove(tempPath, ec);
+				return false;
+			}
+
+			return true;
+		}
+
+		bool ReadBinaryFile(const std::filesystem::path& fullDiskPath, std::vector<uint8_t>& outBytes)
+		{
+			outBytes.clear();
+
+			std::ifstream file(fullDiskPath, std::ios::binary | std::ios::ate);
+			if (!file.is_open())
+			{
+				return false;
+			}
+
+			const std::streampos endPos = file.tellg();
+			if (endPos <= 0)
+			{
+				return false;
+			}
+
+			outBytes.resize(static_cast<size_t>(endPos));
+			file.seekg(0, std::ios::beg);
+			if (!file.read(reinterpret_cast<char*>(outBytes.data()), static_cast<std::streamsize>(outBytes.size())))
+			{
+				outBytes.clear();
+				return false;
+			}
+
+			return true;
+		}
+
+		bool ExtractDependenciesFromCookedPayload(
+			AssetType type,
+			std::span<const uint8_t> payload,
+			std::vector<AssetHandle>& outDependencies)
+		{
+			outDependencies.clear();
+
+			if (type == AssetType::Model)
+			{
+				ParsedModelPayload parsedModel{};
+				if (!ParseModelPayloadView(payload, parsedModel))
+				{
+					BR_CORE_ERROR("ExtractDependenciesFromCookedPayload: Payload MDL1 inválido.");
+					return false;
+				}
+
+				outDependencies.reserve(parsedModel.Submeshes.size());
+				for (const SubmeshPayloadDesc& sub : parsedModel.Submeshes)
+				{
+					if (sub.MaterialHandle != 0)
+					{
+						outDependencies.push_back(sub.MaterialHandle);
+					}
+				}
+			}
+			else if (type == AssetType::Material)
+			{
+				MaterialPayloadView matView{};
+				if (!ParseMaterialPayloadView(payload, matView))
+				{
+					BR_CORE_ERROR("ExtractDependenciesFromCookedPayload: Payload MAT1 inválido.");
+					return false;
+				}
+
+				if (matView.AlbedoMap != 0) outDependencies.push_back(matView.AlbedoMap);
+				if (matView.NormalMap != 0) outDependencies.push_back(matView.NormalMap);
+				if (matView.MetallicRoughnessMap != 0) outDependencies.push_back(matView.MetallicRoughnessMap);
+			}
+
+			return true;
 		}
 	}
 
@@ -40,7 +237,8 @@ namespace Bruno
 	
 	EditorAssetManager::EditorAssetManager(const std::wstring& projectPath) :
 		m_projectPath(projectPath),
-		m_registry(std::filesystem::path(projectPath) / L"AssetRegistry.breg")
+		m_registry(ResolveProjectRoot(projectPath) / L"AssetRegistry.breg"),
+		m_cookedCache(ResolveProjectRoot(projectPath) / L"Library" / L"Cooked")
 	{
 		m_importerManager.Initialize();
 		
@@ -56,55 +254,11 @@ namespace Bruno
 		m_registry.SaveToDisk();
 
 		// 4. Precarga temporal existente (excluye Scene y SubAsset)
-		GetAssetsDirectory(projectPath); // TODO: HACK
+		GetAssetsDirectory(projectPath); // TODO: HACK (migrar a carga bajo demanda)
 
 		// 5. Si la importación registró nuevos SubAssets (materiales de modelos), persistirlos
 		m_registry.SaveToDisk();
 	}
-	
-	/*void EditorAssetManager::AddMemoryOnlyAssetRaw(std::shared_ptr<Asset> asset)
-	{
-		if (!asset)
-		{
-			return;
-		}
-
-		const AssetHandle handle = asset->GetHandle();
-		const AssetType type = asset->GetAssetType();
-
-		// Regla crítica: una Scene jamás vive mutable dentro de m_memoryAssets.
-		// Se congela en un snapshot SCN1 inmutable.
-		if (type == AssetType::Scene)
-		{
-			auto scene = std::static_pointer_cast<Scene>(asset);
-			auto snapshotBytes = std::make_shared<ScenePayload>();
-			SceneAssetDependencies deps{};
-			if (!SerializeSceneInMemory(*scene, {}, *snapshotBytes, deps))
-			{
-				BT_CORE_ERROR("EditorAssetManager: fallo al congelar snapshot SCN1 en memoria.");
-				return;
-			}
-
-			AssetMetadata metadata{};
-			metadata.Handle = handle;
-			metadata.Type = AssetType::Scene;
-			metadata.IsLoaded = false; // No hay instancia viva cacheada
-			metadata.IsMemoryOnly = true;
-			m_assetTable[handle] = metadata;
-
-			UpdateScenePayloadCache(handle, std::move(snapshotBytes));
-			return;
-		}
-
-		AssetMetadata metadata{};
-		metadata.Handle = handle;
-		metadata.IsLoaded = true;
-		metadata.Type = type;
-		metadata.IsMemoryOnly = true;
-		m_assetTable[handle] = metadata;
-		m_memoryAssets[handle] = std::move(asset);
-		
-	}*/
 
 	std::shared_ptr<Asset> EditorAssetManager::GetAssetRaw(const AssetHandle& assetHandle)
 	{
@@ -112,31 +266,34 @@ namespace Bruno
 		{
 			return nullptr;
 		}
-		
-		// Intercepción polimórfica: incluso vía GetAsset<Asset>(handle) devuelve copia fresca
-		/*auto& metadata = GetMetadata(assetHandle);
-		if (metadata && metadata.Type == AssetType::Scene)
+
+		// 1. Fast-path bajo shared_lock
 		{
-			return LoadScene(assetHandle, nullptr);
-		}*/
-		
-		if (IsMemoryAsset(assetHandle))
-		{
-			return m_memoryAssets[assetHandle];
+			std::shared_lock<std::shared_mutex> readLock(m_assetMutex);
+			if (auto memIt = m_memoryAssets.find(assetHandle); memIt != m_memoryAssets.end())
+			{
+				return memIt->second;
+			}
+			if (auto loadedIt = m_loadedAssets.find(assetHandle); loadedIt != m_loadedAssets.end())
+			{
+				return loadedIt->second;
+			}
 		}
 
+		// 2. Consulta a m_registry fuera de m_assetMutex para evitar inversión de locks
 		AssetMetadata metadata{};
 		if (!m_registry.TryGetMetadata(assetHandle, metadata) || metadata.IsMissing)
 		{
 			return nullptr;
 		}
 
-		if (auto it = m_loadedAssets.find(assetHandle); it != m_loadedAssets.end())
+		// Intercepción polimórfica: incluso GetAsset<Asset>(sceneHandle) devuelve instancia fresca
+		if (metadata.Type == AssetType::Scene)
 		{
-			return it->second;
+			return LoadScene(assetHandle, nullptr);
 		}
 
-		// Caso crítico: si un .bscene pide un Material sub-asset antes de cargar su Model padre
+		// Si un .bscene pide un Material sub-asset antes de cargar su Model padre
 		if (metadata.EntryKind == AssetEntryKind::SubAsset)
 		{
 			if (metadata.ParentHandle == 0 || metadata.ParentHandle == assetHandle)
@@ -144,35 +301,44 @@ namespace Bruno
 				return nullptr;
 			}
 
-			// Cargar el modelo padre ejecuta ModelImporter y puebla m_loadedAssets[subHandle]
 			if (!GetAssetRaw(metadata.ParentHandle))
 			{
 				return nullptr;
 			}
 
+			std::shared_lock<std::shared_mutex> readLock(m_assetMutex);
 			auto loadedIt = m_loadedAssets.find(assetHandle);
 			return (loadedIt != m_loadedAssets.end()) ? loadedIt->second : nullptr;
 		}
 
+		// 3. Importación fuera del lock
 		std::shared_ptr<Asset> asset = nullptr;
-		AssetImporterContext context(*this, metadata.Handle);
+		AssetImporterContext context(*this, m_cookedCache, metadata.Handle);
 		if (!m_importerManager.TryImport(metadata, context, asset) || !asset)
 		{
 			return nullptr;
 		}
 
 		asset->SetHandle(assetHandle);
-		m_loadedAssets[assetHandle] = asset;
+
+		// 4. Publicación atómica sin sobreescribir si otro hilo cargó primero
+		std::shared_ptr<Asset> canonical;
+		{
+			std::unique_lock<std::shared_mutex> writeLock(m_assetMutex);
+			auto [it, inserted] = m_loadedAssets.try_emplace(assetHandle, std::move(asset));
+			canonical = it->second;
+		}
+
 		m_registry.SetLoadedState(assetHandle, true);
-		return asset;
+		return canonical;
 	}
 
 	std::wstring EditorAssetManager::GetAbsolutePath(const std::wstring& path) const
 	{
 		std::filesystem::path absolutePath = m_projectPath;
 		absolutePath /= path;
-
-		return absolutePath;
+		
+		return absolutePath.wstring();
 	}
 
 	const AssetMetadata& EditorAssetManager::GetMetadata(const AssetHandle& handle)
@@ -193,8 +359,14 @@ namespace Bruno
 			return 0;
 		}
 		
+		std::error_code ec;
+		if (!std::filesystem::is_regular_file(fullPath, ec) || ec)
+		{
+			return 0;
+		}
+		
 		std::filesystem::path relativePath = std::filesystem::relative(filename, m_projectPath).lexically_normal();
-		if (relativePath.empty())
+		if (ec || relativePath.empty() || IsPathEscapingRoot(relativePath))
 		{
 			return 0;
 		}
@@ -231,6 +403,180 @@ namespace Bruno
 		return newHandle;
 	}
 
+	bool EditorAssetManager::ExportSceneToPak(const Scene& activeScene, AssetHandle sceneHandle,
+		std::span<const AssetHandle> pipelineShaderHandles, const std::filesystem::path& outputPakPath)
+	{
+		const AssetHandle resolvedSceneHandle = (sceneHandle != 0) ? sceneHandle : activeScene.GetHandle();
+		if (resolvedSceneHandle == 0)
+		{
+			BR_CORE_ERROR("ExportSceneToPak: La escena no tiene un AssetHandle válido para empaquetar.");
+			return false;
+		}
+
+		// 1. Serializar la escena viva directamente desde memoria (incluye cambios sin guardar)
+		std::vector<uint8_t> sceneBytes;
+		SceneAssetDependencies sceneDeps{};
+		if (!SerializeSceneInMemory(activeScene, pipelineShaderHandles, sceneBytes, sceneDeps) || sceneBytes.empty())
+		{
+			BR_CORE_ERROR("ExportSceneToPak: Falló la serialización SCN1 de la escena viva.");
+			return false;
+		}
+
+		BinaryReader sceneReader(sceneBytes);
+		if (!sceneReader.ValidateHeader(kScenePayloadMagic, kScenePayloadVersion))
+		{
+			BR_CORE_ERROR("ExportSceneToPak: El payload SCN1 generado no tiene cabecera válida.");
+			return false;
+		}
+
+		// 2. Cierre transitivo de dependencias (Scene -> Models -> Submesh Materials -> Textures + Shaders)
+		std::queue<AssetHandle> pending;
+		std::unordered_set<AssetHandle> visited;
+		visited.insert(resolvedSceneHandle); // Garantiza que se escriba siempre el snapshot vivo de activeScene
+
+		auto enqueue = [&](AssetHandle depHandle)
+		{
+			if (depHandle != 0 && visited.insert(depHandle).second)
+			{
+				pending.push(depHandle);
+			}
+		};
+
+		for (AssetHandle h : sceneDeps.Shaders)   enqueue(h);
+		for (AssetHandle h : sceneDeps.Materials) enqueue(h);
+		for (AssetHandle h : sceneDeps.Models)    enqueue(h);
+
+		struct BakedAssetEntry
+		{
+			AssetHandle Handle = 0;
+			AssetType Type = AssetType::None;
+		};
+
+		std::vector<BakedAssetEntry> entriesToPack;
+		std::vector<uint8_t> scratchPayload;
+		std::vector<AssetHandle> childDeps;
+
+		while (!pending.empty())
+		{
+			const AssetHandle currentHandle = pending.front();
+			pending.pop();
+
+			AssetMetadata meta{};
+			if (!m_registry.TryGetMetadata(currentHandle, meta) || meta.IsMissing || meta.IsMemoryOnly)
+			{
+				BR_CORE_ERROR(
+					"ExportSceneToPak: Dependencia {} faltante o marcada como memory-only en AssetRegistry.",
+					static_cast<uint64_t>(currentHandle));
+				return false;
+			}
+
+			CookedEntryHeader cookedHeader{};
+			scratchPayload.clear();
+			if (!EnsureCookedPayload(currentHandle, meta, cookedHeader, scratchPayload))
+			{
+				BR_CORE_ERROR(
+					"ExportSceneToPak: No se pudo obtener/cocinar payload para asset {} (tipo {}).",
+					static_cast<uint64_t>(currentHandle),
+					static_cast<uint32_t>(meta.Type));
+				return false;
+			}
+
+			childDeps.clear();
+			if (!ExtractDependenciesFromCookedPayload(meta.Type, scratchPayload, childDeps))
+			{
+				BR_CORE_ERROR(
+					"ExportSceneToPak: Error extrayendo dependencias de asset {}.",
+					static_cast<uint64_t>(currentHandle));
+				return false;
+			}
+
+			for (AssetHandle child : childDeps)
+			{
+				enqueue(child);
+			}
+
+			entriesToPack.push_back({ currentHandle, meta.Type });
+		}
+
+		// Orden determinístico para builds reproducibles y diffs consistentes
+		std::sort(entriesToPack.begin(), entriesToPack.end(),
+			[](const BakedAssetEntry& a, const BakedAssetEntry& b)
+			{
+				return static_cast<uint64_t>(a.Handle) < static_cast<uint64_t>(b.Handle);
+			});
+
+		// 3. Escribir .pak de forma streaming (pico de RAM = 1 payload a la vez)
+		if (outputPakPath.has_parent_path())
+		{
+			std::error_code ec;
+			std::filesystem::create_directories(outputPakPath.parent_path(), ec);
+			if (ec)
+			{
+				return false;
+			}
+		}
+
+		PakWriter writer(outputPakPath);
+		if (!writer.Begin())
+		{
+			BR_CORE_ERROR("ExportSceneToPak: No se pudo abrir PakWriter para '{}'.", outputPakPath.string());
+			return false;
+		}
+
+		// Entrada de la escena viva
+		{
+			PakBakeItem sceneItem{};
+			sceneItem.Handle = static_cast<uint64_t>(resolvedSceneHandle);
+			sceneItem.AssetTypeId = static_cast<uint32_t>(AssetType::Scene);
+			sceneItem.PreferCompression = true;
+			sceneItem.RawPayload = std::move(sceneBytes);
+
+			if (!writer.AppendItem(sceneItem))
+			{
+				BR_CORE_ERROR("ExportSceneToPak: Falló escritura de escena {} en .pak.",
+					static_cast<uint64_t>(resolvedSceneHandle));
+				return false;
+			}
+		}
+
+		// Resto de assets desde CookedCache
+		PakBakeItem item{};
+		for (const BakedAssetEntry& entry : entriesToPack)
+		{
+			CookedEntryHeader hdr{};
+			item.Handle = static_cast<uint64_t>(entry.Handle);
+			item.AssetTypeId = static_cast<uint32_t>(entry.Type);
+			item.EntryFlags = 0;
+			item.PreferCompression = (entry.Type != AssetType::Texture2D);
+			item.RawPayload.clear();
+
+			if (!m_cookedCache.LoadPayload(entry.Handle, hdr, item.RawPayload) || item.RawPayload.empty())
+			{
+				BR_CORE_ERROR("ExportSceneToPak: Falló lectura de .bcook para asset {}.", static_cast<uint64_t>(entry.Handle));
+				return false;
+			}
+
+			if (!writer.AppendItem(item))
+			{
+				BR_CORE_ERROR("ExportSceneToPak: Falló escritura de asset {} en .pak.", static_cast<uint64_t>(entry.Handle));
+				return false;
+			}
+		}
+
+		if (!writer.Finalize())
+		{
+			BR_CORE_ERROR("ExportSceneToPak: Falló Finalize() del archivo .pak.");
+			return false;
+		}
+
+		if (m_registry.IsDirty())
+		{
+			m_registry.SaveToDisk();
+		}
+
+		return true;
+	}
+
 	void EditorAssetManager::RegisterSubAssetInstance(AssetHandle parentHandle, std::string_view subAssetKey, const std::shared_ptr<Asset>& asset)
 	{
 		if (!asset || parentHandle == 0)
@@ -243,315 +589,708 @@ namespace Bruno
 			subAssetKey,
 			asset->GetAssetType());
 
+		if (subHandle == 0)
+		{
+			return;
+		}
+
 		asset->SetHandle(subHandle);
-		m_loadedAssets[subHandle] = asset;
+
+		{
+			std::unique_lock<std::shared_mutex> writeLock(m_assetMutex);
+			m_loadedAssets[subHandle] = asset;
+		}
+
 		m_registry.SetLoadedState(subHandle, true);
 	}
 
 	void EditorAssetManager::UpdateSourceHash(const AssetHandle& assetHandle, uint64_t sourceHash)
 	{
-		//m_registry.UpdateSourceInfo()
+		if (assetHandle == 0)
+		{
+			return;
+		}
+
+		AssetMetadata meta{};
+		if (!m_registry.TryGetMetadata(assetHandle, meta))
+		{
+			return;
+		}
+
+		m_registry.UpdateSourceInfo(assetHandle, meta.FileSize, meta.LastWriteTimeTicks, sourceHash);
 	}
 
 	std::shared_ptr<Scene> EditorAssetManager::LoadSceneFromDisk(const std::wstring& scenePathInAssets, std::vector<AssetHandle>* outPipelineShaderHandles)
 	{
-		//const std::filesystem::path relativePath = NormalizeToAssetsRelativePath(scenePathInAssets);
-		std::filesystem::path relativePath = std::filesystem::relative(scenePathInAssets, m_projectPath).lexically_normal();
-		
+		const std::filesystem::path relativePath = NormalizeToAssetsRelativePath(scenePathInAssets);
 		if (relativePath.empty())
-	    {
-	        //BT_CORE_ERROR("LoadSceneFromDisk: Ruta inválida o fuera de Assets/: {}", scenePathInAssets.string());
-	        return nullptr;
-	    }
+		{
+			return nullptr;
+		}
 
-	    const std::filesystem::path fullDiskPath = m_projectPath / relativePath;
-	    std::error_code ec;
-	    if (!std::filesystem::exists(fullDiskPath, ec))
-	    {
-	        //BT_CORE_ERROR("LoadSceneFromDisk: No existe el archivo de escena: {}", fullDiskPath.string());
-	        return nullptr;
-	    }
+		const std::filesystem::path fullDiskPath = std::filesystem::path(m_projectPath) / relativePath;
+		std::error_code ec;
+		if (!std::filesystem::is_regular_file(fullDiskPath, ec) || ec)
+		{
+			return nullptr;
+		}
 
-	    // 1. Leer bytes del archivo .bscene desde disco
-	    std::ifstream file(fullDiskPath, std::ios::binary | std::ios::ate);
-	    if (!file.is_open())
-	    {
-	        return nullptr;
-	    }
+		// 1. Leer bytes del archivo .bscene desde disco
+		auto payloadPtr = std::make_shared<ScenePayload>();
+		if (!ReadBinaryFile(fullDiskPath, *payloadPtr))
+		{
+			return nullptr;
+		}
 
-	    const std::streamsize fileSize = file.tellg();
-	    if (fileSize <= 0)
-	    {
-	        return nullptr;
-	    }
-	    file.seekg(0, std::ios::beg);
+		// 2. Validación fail-fast antes de registrar handle o crear Scene
+		BinaryReader reader(*payloadPtr);
+		if (!reader.ValidateHeader(kScenePayloadMagic, kScenePayloadVersion))
+		{
+			BR_CORE_ERROR("LoadSceneFromDisk: Cabecera SCN1 inválida o versión incompatible.");
+			return nullptr;
+		}
 
-	    std::vector<uint8_t> sceneBytes(static_cast<size_t>(fileSize));
-	    if (!file.read(reinterpret_cast<char*>(sceneBytes.data()), fileSize))
-	    {
-	        return nullptr;
-	    }
+		AssetHandle sceneHandle = m_registry.FindHandleByPath(relativePath);
 
-	    // 2. Obtener o registrar el AssetHandle en AssetRegistry (soporta escenas copiadas manualmente a Assets/)
-	    AssetHandle sceneHandle = m_registry.FindHandleByPath(relativePath);
-	    if (sceneHandle == 0)
-	    {
-	        sceneHandle = m_registry.RegisterNewAsset(AssetType::Scene, relativePath);
-	        m_registry.SaveToDisk();
-	    }
+		// 3. Única puerta de deserialización (batching + OnSceneInstantiated)
+		std::shared_ptr<Scene> loadedScene =
+			InstantiateSceneFromBytes(sceneHandle, *payloadPtr, outPipelineShaderHandles);
+		if (!loadedScene)
+		{
+			return nullptr;
+		}
 
-	    // 3. Mantener CookedCache sincronizado si el archivo cambió en disco
-	    const uint64_t diskHash = HashBytesFNV1a64(sceneBytes);
-	    CookedEntryHeader cachedHeader{};
-	    if (!m_cookedCache.ReadHeader(sceneHandle, cachedHeader) || cachedHeader.SourceHash != diskHash)
-	    {
-	        m_cookedCache.StorePayload(sceneHandle, AssetType::Scene, diskHash, sceneBytes);
-	    }
+		// 4. Registrar si es una escena copiada manualmente a Assets/
+		bool registryChanged = false;
+		if (sceneHandle == 0)
+		{
+			sceneHandle = m_registry.RegisterNewAsset(AssetType::Scene, relativePath);
+			loadedScene->SetHandle(sceneHandle);
+			registryChanged = (sceneHandle != 0);
+		}
 
-	    // 4. Reconstruir la Scene en memoria y disparar la carga de sus dependencias
-	    auto loadedScene = std::make_shared<Scene>();
-	    loadedScene->SetHandle(sceneHandle);
+		if (loadedScene->GetName().empty())
+		{
+			loadedScene->SetName(relativePath.stem().wstring());
+		}
 
-	    if (!DeserializeSceneFromPayload(sceneBytes, *loadedScene, *this, outPipelineShaderHandles))
-	    {
-	        //BT_CORE_ERROR("LoadSceneFromDisk: Fallo al deserializar payload SCN1 en {}", relativePath.string());
-	        return nullptr;
-	    }
+		const uint64_t fileSize = static_cast<uint64_t>(payloadPtr->size());
+		const uint64_t diskHash = HashBytesFNV1a64(*payloadPtr);
+		const auto writeTime = std::filesystem::last_write_time(fullDiskPath, ec);
+		const int64_t writeTicks = ec ? 0 : static_cast<int64_t>(writeTime.time_since_epoch().count());
 
-	    if (loadedScene->GetName().empty())
-	    {
-	        loadedScene->SetName(relativePath.stem().wstring());
-	    }
+		if (sceneHandle != 0)
+		{
+			m_registry.UpdateSourceInfo(sceneHandle, fileSize, writeTicks, diskHash);
 
-	    return loadedScene;
+			// 5. Sincronizar CookedCache y reemplazar snapshot en m_scenePayloadCache (zero-copy)
+			if (!m_cookedCache.IsUpToDate(sceneHandle, AssetType::Scene, AssetCookVersions::Scene, diskHash))
+			{
+				if (!m_cookedCache.StorePayload(
+					sceneHandle,
+					AssetType::Scene,
+					AssetCookVersions::Scene,
+					diskHash,
+					/*preferCompression=*/true,
+					*payloadPtr))
+				{
+					BR_CORE_WARN("LoadSceneFromDisk: No se pudo actualizar CookedCache para escena {}.",
+						static_cast<uint64_t>(sceneHandle));
+				}
+			}
+
+			CacheScenePayload(sceneHandle, std::move(payloadPtr));
+
+			if (registryChanged || m_registry.IsDirty())
+			{
+				m_registry.SaveToDisk();
+			}
+		}
+
+		return loadedScene;
 	}
 
 	bool EditorAssetManager::SaveSceneToDisk(Scene& scene, std::span<const AssetHandle> pipelineShaderHandles, const std::wstring& targetPathInAssets)
 	{
 		AssetHandle sceneHandle = scene.GetHandle();
-	    std::filesystem::path relativeAssetPath;
+		std::filesystem::path relativeAssetPath;
+		const bool isNewOrSaveAs = (sceneHandle == 0 || !targetPathInAssets.empty());
 
-	    // Caso 1: Escena nueva (o "Guardar Como" con nueva ruta explícita)
-	    if (sceneHandle == 0 || !targetPathInAssets.empty())
-	    {
-	        if (targetPathInAssets.empty())
-	        {
-	            //BT_CORE_ERROR("SaveSceneToDisk: Se requiere una ruta destino para una escena nueva.");
-	            return false;
-	        }
-	    	
-	    	relativeAssetPath = std::filesystem::relative(targetPathInAssets, m_projectPath).lexically_normal();
-	        if (relativeAssetPath.empty())
-	        {
-	            //("SaveSceneToDisk: La ruta debe estar dentro de la carpeta Assets/.");
-	            return false;
-	        }
+		// Caso 1: Escena nueva o "Guardar Como" con ruta explícita
+		if (isNewOrSaveAs)
+		{
+			if (targetPathInAssets.empty())
+			{
+				return false;
+			}
 
-	        // Si ya existía un asset en esa ruta (ej. sobreescritura en diálogo Save As), reutilizar su handle
-	        if (AssetHandle existingAtPath = m_registry.FindHandleByPath(relativeAssetPath); existingAtPath != 0)
-	        {
-	            sceneHandle = existingAtPath;
-	        }
-	        else
-	        {
-	            sceneHandle = m_registry.RegisterNewAsset(AssetType::Scene, relativeAssetPath);
-	        }
+			relativeAssetPath = NormalizeToAssetsRelativePath(targetPathInAssets);
+			if (relativeAssetPath.empty())
+			{
+				return false;
+			}
 
-	        scene.SetHandle(sceneHandle);
-	        scene.SetName(relativeAssetPath.stem().wstring());
-	    }
-	    // Caso 2: Escena existente (Ctrl+S)
-	    else
-	    {
-	        const AssetMetadata* meta = m_registry.GetMetadata(sceneHandle);
-	        if (!meta)
-	        {
-	            //BT_CORE_ERROR("SaveSceneToDisk: AssetHandle {} no encontrado en AssetRegistry.", static_cast<uint64_t>(sceneHandle));
-	            return false;
-	        }
-	        relativeAssetPath = meta->FilePath;
-	    }
+			// Si ya existe un asset en esa ruta (sobreescritura en Save As), se reutilizará su handle
+			sceneHandle = m_registry.FindHandleByPath(relativeAssetPath);
+		}
+		// Caso 2: Escena existente (Ctrl+S)
+		else
+		{
+			const AssetMetadata& meta = m_registry.GetMetadata(sceneHandle);
+			if (!meta || meta.Type != AssetType::Scene || meta.Filename.empty())
+			{
+				return false;
+			}
+			relativeAssetPath = meta.Filename;
+		}
 
-	    // Serializar el estado vivo del registry a bytes (SCN1)
-	    std::vector<uint8_t> sceneBytes;
-	    SceneAssetDependencies deps{};
-	    if (!SerializeSceneInMemory(scene, pipelineShaderHandles, sceneBytes, deps))
-	    {
-	        return false;
-	    }
+		// Serializar con el nombre destino y restaurar el anterior si falla
+		const std::wstring previousName = scene.GetName();
+		const std::wstring targetName = relativeAssetPath.stem().wstring();
+		if (isNewOrSaveAs)
+		{
+			scene.SetName(targetName);
+		}
 
-	    // Escritura atómica en Assets/<relativeAssetPath>
-	    const std::filesystem::path fullDiskPath = m_assetsRootDirectory / relativeAssetPath;
-	    std::error_code ec;
-	    std::filesystem::create_directories(fullDiskPath.parent_path(), ec);
+		std::vector<uint8_t> sceneBytes;
+		SceneAssetDependencies deps{};
+		if (!SerializeSceneInMemory(scene, pipelineShaderHandles, sceneBytes, deps) || sceneBytes.empty())
+		{
+			if (isNewOrSaveAs)
+			{
+				scene.SetName(previousName);
+			}
+			return false;
+		}
 
-	    std::filesystem::path tempPath = fullDiskPath;
-	    tempPath += L".tmp";
+		// Escritura atómica en Assets/<relativeAssetPath>
+		const std::filesystem::path fullDiskPath = std::filesystem::path(m_projectPath) / relativeAssetPath;
+		if (!AtomicWriteBinaryFile(fullDiskPath, sceneBytes))
+		{
+			if (isNewOrSaveAs)
+			{
+				scene.SetName(previousName);
+			}
+			return false;
+		}
 
-	    {
-	        std::ofstream out(tempPath, std::ios::binary | std::ios::trunc);
-	        if (!out.is_open()) return false;
-	        out.write(reinterpret_cast<const char*>(sceneBytes.data()), static_cast<std::streamsize>(sceneBytes.size()));
-	        if (!out.good()) return false;
-	    }
+		// Solo tras confirmar la escritura en disco se registra/actualiza el handle en la escena
+		if (sceneHandle == 0)
+		{
+			sceneHandle = m_registry.RegisterNewAsset(AssetType::Scene, relativeAssetPath);
+			if (sceneHandle == 0)
+			{
+				if (isNewOrSaveAs)
+				{
+					scene.SetName(previousName);
+				}
+				return false;
+			}
+		}
 
-	    std::filesystem::rename(tempPath, fullDiskPath, ec);
-	    if (ec)
-	    {
-	        std::filesystem::remove(tempPath, ec);
-	        return false;
-	    }
+		scene.SetHandle(sceneHandle);
 
-	    // Actualizar CookedCache y persistir el AssetRegistry (.bproj / registry)
-	    const uint64_t contentHash = HashBytesFNV1a64(sceneBytes);
-	    m_cookedCache.StorePayload(sceneHandle, AssetType::Scene, contentHash, sceneBytes);
-	    m_registry.SaveToDisk();
+		// Actualizar AssetRegistry, CookedCache y snapshot en RAM (zero-copy)
+		std::error_code ec;
+		const uint64_t contentHash = HashBytesFNV1a64(sceneBytes);
+		const uint64_t byteSize = static_cast<uint64_t>(sceneBytes.size());
+		const auto writeTime = std::filesystem::last_write_time(fullDiskPath, ec);
+		const int64_t writeTicks = ec ? 0 : static_cast<int64_t>(writeTime.time_since_epoch().count());
 
-	    return true;
+		m_registry.UpdateSourceInfo(sceneHandle, byteSize, writeTicks, contentHash);
+		if (!m_cookedCache.StorePayload(
+			sceneHandle,
+			AssetType::Scene,
+			AssetCookVersions::Scene,
+			contentHash,
+			/*preferCompression=*/true,
+			sceneBytes))
+		{
+			BR_CORE_WARN("SaveSceneToDisk: Escena guardada en disco, pero falló CookedCache para handle {}.",
+				static_cast<uint64_t>(sceneHandle));
+		}
+
+		m_registry.SaveToDisk();
+
+		auto snapshot = std::make_shared<ScenePayload>(std::move(sceneBytes));
+		CacheScenePayload(sceneHandle, std::move(snapshot));
+		return true;
+	}
+
+	bool EditorAssetManager::ReloadScenePayload(AssetHandle handle)
+	{
+		if (handle == 0)
+		{
+			return false;
+		}
+
+		ScenePayloadPtr refreshed = LoadScenePayloadFromStorage(handle);
+		if (!refreshed || refreshed->empty())
+		{
+			UnloadScenePayload(handle);
+			return false;
+		}
+
+		CacheScenePayload(handle, std::move(refreshed));
+		return true;
 	}
 
 	void EditorAssetManager::GarbageCollect(size_t maxToFree)
 	{
-		// Bloqueo exclusivo porque vamos a modificar el mapa de memoria
-		std::unique_lock<std::shared_mutex> writeLock(m_assetMutex);
-		
-		const int MAX_ASSETS_TO_FREE_PER_JOB = 10;
-		int freedCount = 0;
-		
-		// Iteramos sobre todos los assets cargados actualmente
-		for (auto it = m_loadedAssets.begin(); it != m_loadedAssets.end(); )
+		if (maxToFree == 0)
 		{
-			// Si el use_count() es 1, significa que SOLO el AssetManager tiene la referencia.
-			// Ninguna entidad o sistema activo lo está utilizando.
-			if (it->second.use_count() == 1)
+			return;
+		}
+
+		std::vector<AssetHandle> freedHandles;
+		freedHandles.reserve(maxToFree);
+
+		{
+			std::unique_lock<std::shared_mutex> writeLock(m_assetMutex);
+			for (auto it = m_loadedAssets.begin(); it != m_loadedAssets.end(); )
 			{
-				// 1. Actualizamos la metadata para reflejar que ya no está en RAM
-				m_assetTable[it->first].IsLoaded = false;
-            
-				// 2. Al borrarlo del mapa, el use_count baja a 0.
-				// Esto dispara el destructor del Asset (Texture2D, Model, etc.)
-				// el cual liberará su VRAM automáticamente gracias al RAII.
-				it = m_loadedAssets.erase(it);
-				
-				if (++freedCount >= MAX_ASSETS_TO_FREE_PER_JOB)
+				if (it->second.use_count() == 1)
 				{
-					break;
+					freedHandles.push_back(it->first);
+					it = m_loadedAssets.erase(it);
+					if (freedHandles.size() >= maxToFree)
+					{
+						break;
+					}
+				}
+				else
+				{
+					++it;
 				}
 			}
-			else
-			{
-				++it; // Aún está en uso, pasamos al siguiente
-			}
+		}
+
+		// Actualizar el registry fuera de m_assetMutex para mantener orden de locks limpio
+		for (AssetHandle handle : freedHandles)
+		{
+			m_registry.SetLoadedState(handle, false);
 		}
 	}
 
 	void EditorAssetManager::RequestAssetAsync(const AssetHandle& assetHandle, std::function<void(std::shared_ptr<Asset>)> onLoadedCallback)
 	{
-		std::shared_future<std::shared_ptr<Asset>> futureAsset;
-		bool isFirstRequester = false;
+		if (assetHandle == 0)
+		{
+			if (onLoadedCallback)
+			{
+				onLoadedCallback(nullptr);
+			}
+			return;
+		}
 
-		// 1. FASE DE INTERCEPCIÓN (Lock Exclusivo y rápido)
+		// Extraemos metadata FUERA de m_assetMutex para evitar inversión de locks
+		AssetMetadata metadataCopy{};
+		const bool hasMetadata = m_registry.TryGetMetadata(assetHandle, metadataCopy) && !metadataCopy.IsMissing;
+
+		// Las escenas nunca entran en m_loadedAssets ni en m_pendingAssets; cada petición instancia una copia aislada
+		if (hasMetadata && metadataCopy.Type == AssetType::Scene)
+		{
+			JobSystem::Get().Execute([this, assetHandle, onLoadedCallback]()
+			{
+				std::shared_ptr<Scene> scene = LoadScene(assetHandle, nullptr);
+				if (onLoadedCallback)
+				{
+					onLoadedCallback(scene);
+				}
+			}, nullptr, JobPriority::Low);
+			return;
+		}
+
+		std::shared_ptr<Asset> immediateHit = nullptr;
+		std::shared_future<std::shared_ptr<Asset>> futureAsset;
+		bool notFound = false;
+
 		{
 			std::unique_lock<std::shared_mutex> lock(m_assetMutex);
 
-			// A. ¿Ya está cargado y listo en RAM?
-			if (IsMemoryAsset(assetHandle))
+			if (auto memIt = m_memoryAssets.find(assetHandle); memIt != m_memoryAssets.end())
 			{
-				if (onLoadedCallback)
-				{
-					onLoadedCallback(m_memoryAssets[assetHandle]);
-				}
-				return;
+				immediateHit = memIt->second;
 			}
-			if (m_loadedAssets.find(assetHandle) != m_loadedAssets.end())
+			else if (auto loadedIt = m_loadedAssets.find(assetHandle); loadedIt != m_loadedAssets.end())
 			{
-				if (onLoadedCallback)
-				{
-					onLoadedCallback(m_loadedAssets[assetHandle]);
-				}
-				return;
+				immediateHit = loadedIt->second;
 			}
-
-			// B. ¿Alguien más ya lo está cargando en este preciso instante?
-			if (m_pendingAssets.find(assetHandle) != m_pendingAssets.end())
+			else if (auto pendingIt = m_pendingAssets.find(assetHandle); pendingIt != m_pendingAssets.end())
 			{
-				// ¡Estampida interceptada! Solo copiamos el futuro.
-				futureAsset = m_pendingAssets[assetHandle];
-			} 
+				futureAsset = pendingIt->second;
+			}
+			else if (!hasMetadata)
+			{
+				notFound = true;
+			}
 			else
 			{
-				// C. Somos los primeros. Creamos la promesa y registramos el futuro.
 				auto promise = std::make_shared<std::promise<std::shared_ptr<Asset>>>();
 				futureAsset = promise->get_future().share();
-	            
 				m_pendingAssets[assetHandle] = futureAsset;
-				isFirstRequester = true;
 
-				// Extraemos la metadata de forma segura
-				AssetMetadata metadataCopy = GetMetadata(assetHandle);
-				if (!metadataCopy)
+				JobSystem::Get().Execute([this, assetHandle, metadataCopy, promise]() mutable
 				{
-					m_pendingAssets.erase(assetHandle); // Fallo rápido
-					if (onLoadedCallback)
+					std::shared_ptr<Asset> resultAsset = nullptr;
+
+					if (metadataCopy.EntryKind == AssetEntryKind::SubAsset)
 					{
-						onLoadedCallback(nullptr);
+						if (metadataCopy.ParentHandle != 0 && metadataCopy.ParentHandle != assetHandle)
+						{
+							if (GetAssetRaw(metadataCopy.ParentHandle))
+							{
+								std::shared_lock<std::shared_mutex> readLock(m_assetMutex);
+								if (auto it = m_loadedAssets.find(assetHandle); it != m_loadedAssets.end())
+								{
+									resultAsset = it->second;
+								}
+							}
+						}
 					}
-					return;
-				}
+					else
+					{
+						AssetImporterContext context(*this, m_cookedCache, assetHandle);
+						std::shared_ptr<Asset> newAsset = nullptr;
+						if (m_importerManager.TryImport(metadataCopy, context, newAsset) && newAsset)
+						{
+							newAsset->SetHandle(assetHandle);
+							resultAsset = std::move(newAsset);
+						}
+					}
 
-				// ==========================================
-				// 2. EL TRABAJO PESADO (Solo se ejecuta 1 vez)
-				// ==========================================
-				// Usamos 'mutable' para poder modificar (cumplir) la promesa movida[cite: 2]
-				JobSystem::Get().Execute([this, assetHandle, metadataCopy, promise]() mutable 
-				{
-					AssetImporterContext context(*this);
-					std::shared_ptr<Asset> newAsset = nullptr;
-
-					// I/O Lento (Assimp, Decodificación PNG, etc.)
-					bool importSuccess = m_importerManager.TryImport(metadataCopy, context, newAsset);
-
-					// Sección crítica para consolidar la memoria
+					bool markedLoaded = false;
 					{
 						std::unique_lock<std::shared_mutex> writeLock(m_assetMutex);
-	                    
-						if (importSuccess)
+						if (resultAsset)
 						{
-							m_loadedAssets[assetHandle] = newAsset;
-							m_assetTable[assetHandle].IsLoaded = true;
+							auto [it, inserted] = m_loadedAssets.try_emplace(assetHandle, resultAsset);
+							resultAsset = it->second;
+							markedLoaded = true;
 						}
-	                    
-						// Ya no está "en vuelo", lo borramos del mapa temporal
-						m_pendingAssets.erase(assetHandle); 
+						m_pendingAssets.erase(assetHandle);
 					}
 
-					// Despierta a todos los std::shared_future en espera
-					promise->set_value(newAsset);
+					if (markedLoaded)
+					{
+						m_registry.SetLoadedState(assetHandle, true);
+					}
+
+					promise->set_value(resultAsset);
 				}, nullptr, JobPriority::Low);
 			}
 		}
 
-		// ==========================================
-		// 3. LA RESOLUCIÓN DEL CALLBACK (Para los 100 requirientes)
-		// ==========================================
+		// Invocar callback SIEMPRE fuera de m_assetMutex
+		if (immediateHit || notFound)
+		{
+			if (onLoadedCallback)
+			{
+				onLoadedCallback(immediateHit);
+			}
+			return;
+		}
+
 		if (onLoadedCallback)
 		{
-			// En lugar de bloquear el hilo principal con future.get(), 
-			// lanzamos un micro-job que esperará la resolución asíncronamente.
-			JobSystem::Get().Execute([futureAsset, onLoadedCallback]() 
+			JobSystem::Get().Execute([futureAsset, onLoadedCallback]()
 			{
-				// .get() bloqueará este micro-job secundario hasta que p.set_value() suceda.
-				// Al ser std::shared_future, es seguro que múltiples hilos llamen a get() a la vez.
-				const std::shared_ptr<Asset> asset = futureAsset.get();
-				onLoadedCallback(asset);
+				onLoadedCallback(futureAsset.get());
 			}, nullptr, JobPriority::Low);
 		}
 	}
 
 	void EditorAssetManager::UnloadAsset(const AssetHandle& assetHandle)
 	{
-		std::unique_lock<std::shared_mutex> lock(m_assetMutex);
-		m_loadedAssets.erase(assetHandle);
+		{
+			std::unique_lock<std::shared_mutex> lock(m_assetMutex);
+			m_loadedAssets.erase(assetHandle);
+		}
+		m_registry.SetLoadedState(assetHandle, false);
+	}
+
+	std::filesystem::path EditorAssetManager::NormalizeToAssetsRelativePath(const std::filesystem::path& path) const
+	{
+		if (path.empty())
+		{
+			return {};
+		}
+
+		const std::filesystem::path rootBase = StripTrailingSeparator(m_projectPath);
+		std::error_code ec;
+		std::filesystem::path result;
+
+		if (path.is_absolute())
+		{
+			std::filesystem::path canonicalRoot = std::filesystem::weakly_canonical(rootBase, ec);
+			if (ec)
+			{
+				ec.clear();
+				canonicalRoot = std::filesystem::absolute(rootBase, ec).lexically_normal();
+				if (ec)
+				{
+					return {};
+				}
+			}
+			canonicalRoot = StripTrailingSeparator(std::move(canonicalRoot));
+
+			std::filesystem::path canonicalTarget = std::filesystem::weakly_canonical(path, ec);
+			if (ec)
+			{
+				ec.clear();
+				canonicalTarget = std::filesystem::absolute(path, ec).lexically_normal();
+				if (ec)
+				{
+					return {};
+				}
+			}
+
+			result = canonicalTarget.lexically_relative(canonicalRoot).lexically_normal();
+		}
+		else
+		{
+			result = path.lexically_normal();
+
+			auto it = result.begin();
+			if (it != result.end() &&
+				EqualsPathSegment(it->wstring(), L"assets") &&
+				EqualsPathSegment(rootBase.filename().wstring(), L"assets"))
+			{
+				std::filesystem::path stripped;
+				++it;
+				for (; it != result.end(); ++it)
+				{
+					stripped /= *it;
+				}
+				result = stripped.lexically_normal();
+			}
+		}
+
+		if (IsPathEscapingRoot(result))
+		{
+			return {};
+		}
+
+		return std::filesystem::path(result.generic_wstring());
+	}
+
+	ScenePayloadPtr EditorAssetManager::LoadScenePayloadFromStorage(AssetHandle handle)
+	{
+		AssetMetadata meta{};
+		if (!m_registry.TryGetMetadata(handle, meta) ||
+			meta.Type != AssetType::Scene ||
+			meta.IsMemoryOnly ||
+			meta.IsMissing)
+		{
+			return nullptr;
+		}
+
+		const uint64_t currentSourceHash = ResolveCurrentSourceHash(meta);
+		if (currentSourceHash == 0)
+		{
+			BR_CORE_ERROR(
+				"EditorAssetManager::LoadScenePayloadFromStorage: No se pudo leer el archivo fuente para escena {}.",
+				static_cast<uint64_t>(handle));
+			return nullptr;
+		}
+
+		meta.SourceHash = currentSourceHash;
+
+		// 1. Camino rápido: .bcook vigente en Library/Cooked/
+		if (m_cookedCache.IsUpToDate(handle, AssetType::Scene, AssetCookVersions::Scene, currentSourceHash))
+		{
+			CookedEntryHeader header{};
+			auto cachedBytes = std::make_shared<ScenePayload>();
+			if (m_cookedCache.LoadPayload(handle, header, *cachedBytes) && !cachedBytes->empty())
+			{
+				BinaryReader reader(*cachedBytes);
+				if (reader.ValidateHeader(kScenePayloadMagic, kScenePayloadVersion))
+				{
+					return cachedBytes;
+				}
+
+				BR_CORE_WARN(
+					"EditorAssetManager: Payload .bcook corrupto para escena {}; se re-importará desde Assets/.",
+					static_cast<uint64_t>(handle));
+			}
+		}
+
+		// 2. Camino de importación: leer desde Assets/ vía SceneImporter::ImportPayload
+		AssetImporterContext importCtx(*this, m_cookedCache, handle);
+		ScenePayloadPtr importedPayload = m_importerManager.TryImportScenePayload(meta, importCtx);
+		if (!importedPayload || importedPayload->empty())
+		{
+			return nullptr;
+		}
+
+		BinaryReader importedReader(*importedPayload);
+		if (!importedReader.ValidateHeader(kScenePayloadMagic, kScenePayloadVersion))
+		{
+			BR_CORE_ERROR(
+				"EditorAssetManager: Payload importado inválido para escena {}.",
+				static_cast<uint64_t>(handle));
+			return nullptr;
+		}
+
+		if (!m_cookedCache.IsUpToDate(handle, AssetType::Scene, AssetCookVersions::Scene, currentSourceHash))
+		{
+			m_cookedCache.StorePayload(
+				handle,
+				AssetType::Scene,
+				AssetCookVersions::Scene,
+				currentSourceHash,
+				/*preferCompression=*/true,
+				*importedPayload);
+		}
+
+		return importedPayload;
+	}
+
+	AssetType EditorAssetManager::GetAssetType(AssetHandle handle) const
+	{
+		AssetMetadata meta{};
+		return m_registry.TryGetMetadata(handle, meta) ? meta.Type : AssetType::None;
+	}
+
+	uint64_t EditorAssetManager::ResolveCurrentSourceHash(AssetMetadata& meta)
+	{
+		if (meta.EntryKind == AssetEntryKind::SubAsset)
+		{
+			if (meta.ParentHandle == 0 || meta.ParentHandle == meta.Handle)
+			{
+				return 0;
+			}
+
+			AssetMetadata parentMeta{};
+			if (!m_registry.TryGetMetadata(meta.ParentHandle, parentMeta) || parentMeta.IsMissing)
+			{
+				return 0;
+			}
+			return ResolveCurrentSourceHash(parentMeta);
+		}
+
+		if (meta.Filename.empty())
+		{
+			return 0;
+		}
+
+		const std::filesystem::path fullPath = std::filesystem::path(m_projectPath) / meta.Filename;
+		std::error_code ec;
+		if (!std::filesystem::is_regular_file(fullPath, ec) || ec)
+		{
+			return 0;
+		}
+
+		const uint64_t fileSize = static_cast<uint64_t>(std::filesystem::file_size(fullPath, ec));
+		if (ec)
+		{
+			return 0;
+		}
+
+		const auto writeTime = std::filesystem::last_write_time(fullPath, ec);
+		if (ec)
+		{
+			return 0;
+		}
+		const int64_t writeTicks = static_cast<int64_t>(writeTime.time_since_epoch().count());
+
+		// Fast-path sin leer disco si tamaño y timestamp coinciden
+		if (meta.SourceHash != 0 &&
+			meta.FileSize == fileSize &&
+			meta.LastWriteTimeTicks == writeTicks)
+		{
+			return meta.SourceHash;
+		}
+
+		const uint64_t newHash = ComputeFileContentHash(fullPath);
+		if (newHash == 0)
+		{
+			return 0;
+		}
+
+		meta.FileSize = fileSize;
+		meta.LastWriteTimeTicks = writeTicks;
+		meta.SourceHash = newHash;
+		m_registry.UpdateSourceInfo(meta.Handle, fileSize, writeTicks, newHash);
+		return newHash;
+	}
+
+	bool EditorAssetManager::EnsureCookedPayload(AssetHandle handle, AssetMetadata& meta, CookedEntryHeader& outHeader,
+		std::vector<uint8_t>& outPayload)
+	{
+		outPayload.clear();
+
+		// SubAssets (p. ej. materiales embebidos en FBX/glTF) se validan y cocinan a través de su Model padre
+		if (meta.EntryKind == AssetEntryKind::SubAsset)
+		{
+			if (meta.ParentHandle == 0 || meta.ParentHandle == handle)
+			{
+				return false;
+			}
+
+			AssetMetadata parentMeta{};
+			if (!m_registry.TryGetMetadata(meta.ParentHandle, parentMeta) || parentMeta.IsMissing)
+			{
+				return false;
+			}
+
+			CookedEntryHeader parentHeader{};
+			std::vector<uint8_t> parentPayload;
+			if (!EnsureCookedPayload(meta.ParentHandle, parentMeta, parentHeader, parentPayload))
+			{
+				return false;
+			}
+
+			if (m_cookedCache.LoadPayload(handle, outHeader, outPayload) && !outPayload.empty())
+			{
+				return true;
+			}
+
+			// Fallback: si se borró manualmente el .bcook del SubAsset, re-importar el padre para regenerarlo
+			AssetImporterContext importCtx(*this, m_cookedCache, parentMeta.Handle);
+			std::shared_ptr<Asset> parentAsset;
+			if (!m_importerManager.TryImport(parentMeta, importCtx, parentAsset))
+			{
+				return false;
+			}
+
+			return m_cookedCache.LoadPayload(handle, outHeader, outPayload) && !outPayload.empty();
+		}
+
+		if (meta.Type == AssetType::Scene)
+		{
+			ScenePayloadPtr scenePayload = LoadScenePayloadFromStorage(handle);
+			if (!scenePayload || scenePayload->empty())
+			{
+				return false;
+			}
+			outPayload = *scenePayload;
+			return true;
+		}
+
+		const uint64_t currentSourceHash = ResolveCurrentSourceHash(meta);
+		if (currentSourceHash == 0)
+		{
+			return false;
+		}
+
+		const uint32_t cookVersion = GetCookVersionForType(meta.Type);
+		if (m_cookedCache.IsUpToDate(handle, meta.Type, cookVersion, currentSourceHash))
+		{
+			if (m_cookedCache.LoadPayload(handle, outHeader, outPayload) && !outPayload.empty())
+			{
+				return true;
+			}
+		}
+
+		AssetImporterContext importCtx(*this, m_cookedCache, handle);
+		std::shared_ptr<Asset> importedAsset;
+		if (!m_importerManager.TryImport(meta, importCtx, importedAsset) || !importedAsset)
+		{
+			return false;
+		}
+
+		return m_cookedCache.LoadPayload(handle, outHeader, outPayload) && !outPayload.empty();
 	}
 
 	void EditorAssetManager::GetAssetsDirectory(const std::wstring& directoryPath)

@@ -12,6 +12,8 @@
 #include "Bruno/Platform/DirectX/Shader.h"
 #include "Bruno/Renderer/Shadows/ShadowSystem.h"
 
+#include "Bruno/Content/AssetHandle.h"
+
 namespace Bruno
 {
 	SceneDocument::SceneDocument(std::shared_ptr<Scene> scene, EditorAssetManager* assetManager) :
@@ -52,7 +54,7 @@ namespace Bruno
 	void SceneDocument::NewScene(const std::wstring& sceneName)
 	{
 		auto freshScene = std::make_shared<Scene>(sceneName);
-		SetActiveScene(std::move(freshScene), {});
+		//SetActiveScene(std::move(freshScene), {});
 		SetDirtyState(false);
 	}
 
@@ -76,16 +78,16 @@ namespace Bruno
 		}
 
 		std::filesystem::path relativePath;
-		if (const AssetMetadata* meta = m_assetManager->GetRegistry().GetMetadata(loadedScene->GetHandle()))
+		if (auto meta = m_assetManager->GetMetadata(loadedScene->GetHandle()))
 		{
-			relativePath = meta->FilePath;
+			relativePath = meta.Filename;
 		}
 		else
 		{
 			relativePath = scenePathInAssets;
 		}
 
-		SetActiveScene(std::move(loadedScene), std::move(relativePath));
+		//SetActiveScene(std::move(loadedScene), std::move(relativePath));
 		SetDirtyState(false);
 		return true;
 	}
@@ -108,9 +110,9 @@ namespace Bruno
 			return false;
 		}
 
-		if (const AssetMetadata* meta = m_assetManager->GetRegistry().GetMetadata(m_scene->GetHandle()))
+		if (auto meta = m_assetManager->GetMetadata(m_scene->GetHandle()))
 		{
-			m_assetPath = meta->FilePath;
+			m_assetPath = meta.Filename;
 		}
 
 		SetDirtyState(false);

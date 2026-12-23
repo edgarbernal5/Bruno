@@ -2,11 +2,13 @@
 #include "SceneImporter.h"
 
 #include <filesystem>
+#include <fstream>
 
 #include "Bruno/Content/CookedCache.h"
 #include "Bruno/Content/Serialization/SceneSerialization.h"
 #include "Bruno/Core/BinaryStream.h"
 #include "Bruno/Core/Log.h"
+#include "Bruno/Core/StringHelpers.h"
 
 namespace Bruno
 {
@@ -46,7 +48,8 @@ namespace Bruno
 		BinaryReader reader(*payload);
 		if (!reader.ValidateHeader(kScenePayloadMagic, kScenePayloadVersion))
 		{
-			BR_CORE_ERROR << "SceneImporter: Cabecera SCN1 invalida o version incompatible en '" << absolutePath.u8string() << "'." << std::endl;
+			BR_CORE_ERROR("SceneImporter: Cabecera SCN1 invalida o version incompatible en {}", 
+				Bruno::ToUtf8(absolutePath.wstring()));
 			return nullptr;
 		}
 

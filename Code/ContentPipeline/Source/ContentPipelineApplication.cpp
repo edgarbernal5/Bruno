@@ -1,16 +1,12 @@
 #include "brcppch.h"
 #include "ContentPipelineApplication.h"
 
-#include "Pipeline/ProcessorManager.h"
-#include "Pipeline/Serialization/ContentTypeWriterManager.h"
 
 #include <Bruno/Platform/Windows/BertaWindow.h>
 #include <Bruno/Platform/DirectX/Shader.h>
 #include "Bruno/Platform/DirectX/Texture2D.h"
 #include "Bruno/Platform/DirectX/GraphicsDevice.h"
 #include "Bruno/Renderer/Model.h"
-#include "Bruno/Content/ContentManager.h"
-#include "Bruno/Content/ContentTypeReaderManager.h"
 
 namespace Bruno
 {
@@ -60,7 +56,6 @@ namespace Bruno
 
 		menuFile.Append("Build", [this](Berta::MenuItem ip)
 		{
-			m_contentBuilder.Run();
 		});
 
 		menuFile.Append("Read", [&form, this](Berta::MenuItem ip)
@@ -96,10 +91,6 @@ namespace Bruno
 
 	void ContentPipelineApplication::OnInitialize()
 	{
-		ProcessorManager::Initialize();
-		ContentTypeWriterManager::Initialize();
-		ContentTypeReaderManager::Initialize();
-
 		m_device = GraphicsDevice::Create();
 		Bruno::Graphics::GetDevice() = m_device.get();
 

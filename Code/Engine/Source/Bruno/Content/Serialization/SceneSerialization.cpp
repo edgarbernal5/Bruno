@@ -54,7 +54,7 @@ namespace Bruno
 
         for (entt::entity e : entitiesToSave)
         {
-            const uint64_t entityUUID = static_cast<uint64_t>(idView.get<IdComponent>(e).ID);
+            const uint64_t entityUUID = static_cast<uint64_t>(idView.get<IdComponent>(e).Id);
 
             // Traducción on-the-fly de Parent (entt::entity) -> ParentUUID
             uint64_t parentUUID = 0;
@@ -64,7 +64,7 @@ namespace Bruno
                 {
                     if (const auto* parentId = registry.try_get<IdComponent>(hier->Parent))
                     {
-                        parentUUID = static_cast<uint64_t>(parentId->ID);
+                        parentUUID = static_cast<uint64_t>(parentId->Id);
                     }
                 }
             }
@@ -302,7 +302,7 @@ namespace Bruno
             if (HasFlag(mask, SceneComponentMask::SpotLight))
             {
                 auto& sl = entity.AddComponent<SpotLightComponent>();
-                if (!reader.Read(sl.Color) || !reader.Read(sl.Intensity) || !reader.Read(sl.Radius) ||
+                if (!reader.Read(sl.Color) || !reader.Read(sl.Intensity) || !reader.Read(sl.Range) ||
                     !reader.Read(sl.InnerCutoffAngle) || !reader.Read(sl.OuterCutoffAngle))
                 {
                     return false;
@@ -315,7 +315,7 @@ namespace Bruno
         {
             if (auto it = uuidToEntity.find(link.ParentUUID); it != uuidToEntity.end())
             {
-                HierarchySystem::SetParent(outScene.GetRegistry(), link.ChildEntity, it->second);
+                HierarchySystem::SetParent(outScene.GetRegistry(), link.ChildEntity.GetEntityHandle(), it->second.GetEntityHandle());
             }
         }
 

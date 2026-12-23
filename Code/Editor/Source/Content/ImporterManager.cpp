@@ -41,7 +41,7 @@ namespace Bruno
 		const auto it = m_importers.find(metadata.Type);
 		if (it == m_importers.end() || !it->second)
 		{
-			BR_CORE_WARN << "There is no importer for assets of type: " << GetAssetTypeStringFrom(metadata.Type) << std::endl;
+			BR_CORE_WARN("There is no importer for assets of type: {}", GetAssetTypeStringFrom(metadata.Type));
 			return false;
 		}
 

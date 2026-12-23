@@ -7,8 +7,6 @@
 
 #include "Bruno/Platform/DirectX/GraphicsDevice.h"
 
-#include "Bruno/Content/ContentTypeReaderManager.h"
-
 #include <filesystem>
 #include <Bruno/Platform/DirectX/Surface.h>
 
@@ -21,8 +19,7 @@
 namespace Bruno
 {
 	Game::Game(const ApplicationParameters& parameters) :
-		Application(parameters),
-		m_contentManager(parameters.WorkingDirectory)
+		Application(parameters)
 	{
 #if BR_DEBUG
 		//Device::Core::EnableDebugLayer();
@@ -40,7 +37,6 @@ namespace Bruno
 		CoUninitialize();
 #endif
 
-		ContentTypeReaderManager::Shutdown();
 		JobSystem::Get().Shutdown();
 	}
 
@@ -50,7 +46,7 @@ namespace Bruno
 		HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED); //To be used by DirectXTex.
 		if (FAILED(hr))
 		{
-			BR_CORE_ERROR << "CoInitialize failed." << std::endl;
+			BR_CORE_ERROR("CoInitialize failed.");
 			throw std::exception("CoInitialize failed.");
 		}
 #endif
@@ -61,7 +57,6 @@ namespace Bruno
 		m_commandQueueManager = CommandQueueManager::Create(*m_device);
 		Bruno::Graphics::GetCommandQueueManager() = m_commandQueueManager.get();
 		
-		ContentTypeReaderManager::Initialize();
 		SurfaceWindowParameters surfaceParameters;
 
 		JobSystem::Get().Initialize();

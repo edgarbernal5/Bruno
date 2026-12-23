@@ -79,13 +79,13 @@ namespace Bruno
 
         if (FAILED(hr) || texMeta.width == 0 || texMeta.height == 0)
         {
-            //BT_CORE_ERROR("TextureImporter: Error al cargar '{}'.", absolutePath.string());
+            BR_CORE_ERROR("TextureImporter: Error al cargar '{}'.", absolutePath.string());
             return false;
         }
 
         if (texMeta.dimension != DirectX::TEX_DIMENSION_TEXTURE2D)
         {
-            //BT_CORE_ERROR("TextureImporter: Solo se soportan texturas 2D en '{}'.", absolutePath.string());
+            BR_CORE_ERROR("TextureImporter: Solo se soportan texturas 2D en '{}'.", absolutePath.string());
             return false;
         }
 
@@ -109,8 +109,7 @@ namespace Bruno
 
             if (FAILED(hr))
             {
-                //BT_CORE_ERROR("TextureImporter: Formato DXGI {} no soportado ni convertible en '{}'.",
-                //    static_cast<uint32_t>(texMeta.format), absolutePath.string());
+                BR_CORE_ERROR("TextureImporter: Formato DXGI {} no soportado ni convertible en '{}'.", static_cast<uint32_t>(texMeta.format), absolutePath.string());
                 return false;
             }
 
@@ -133,8 +132,8 @@ namespace Bruno
                 const DirectX::Image* img = scratchImage.GetImage(mip, slice, 0);
                 if (!img || !img->pixels)
                 {
-                    //BT_CORE_ERROR("TextureImporter: Subrecurso invalido (slice={}, mip={}) en '{}'.",
-                    //    slice, mip, absolutePath.string());
+                    BR_CORE_ERROR("TextureImporter: Subrecurso invalido (slice={}, mip={}) en '{}'.",
+                        slice, mip, absolutePath.string());
                     return false;
                 }
 
@@ -177,8 +176,7 @@ namespace Bruno
                 /*preferCompression=*/!isBlockCompressed,
                 texPayload))
             {
-                //BT_CORE_WARN("TextureImporter: No se pudo guardar CookedCache para '{}'.",
-                //    absolutePath.string());
+                BR_CORE_WARN("TextureImporter: No se pudo guardar CookedCache para '{}'.", absolutePath.string());
             }
         }
 		auto device = Graphics::GetDevice();

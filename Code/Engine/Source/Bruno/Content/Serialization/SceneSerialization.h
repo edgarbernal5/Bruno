@@ -6,6 +6,8 @@
 #include <vector>
 #include "Bruno/Content/Asset.h"
 
+#include "Bruno/Content/AssetHandle.h"
+
 namespace Bruno
 {
     class Scene;

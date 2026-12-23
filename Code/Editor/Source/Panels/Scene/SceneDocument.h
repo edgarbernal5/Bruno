@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <span>
 #include <Bruno/Core/Events/Event.h>
 
 #include <Bruno/Renderer/Camera.h>

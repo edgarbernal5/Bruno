@@ -38,10 +38,11 @@ namespace Bruno
         explicit CookedCache(std::filesystem::path cacheDirectory);
 
         [[nodiscard]] std::filesystem::path GetCookedFilePath(AssetHandle handle) const;
-
+        [[nodiscard]] bool ReadHeader(AssetHandle handle, CookedEntryHeader& outHeader) const;
+        
         // Lee solo los 36 bytes de cabecera para validar sin cargar el payload
         [[nodiscard]] bool IsUpToDate(
-            AssetHandle handle,
+            const AssetHandle& handle,
             AssetType expectedType,
             uint32_t expectedCookVersion,
             uint64_t currentSourceHash) const;

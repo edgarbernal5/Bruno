@@ -116,14 +116,14 @@ namespace Bruno
         std::ifstream file(m_registryPath, std::ios::binary | std::ios::ate);
         if (!file.is_open())
         {
-            //BT_CORE_ERROR("AssetRegistry: No se pudo abrir '{}'.", WideToUtf8(m_registryPath.wstring()));
+            BR_CORE_ERROR("AssetRegistry: No se pudo abrir '{}'.", WideToUtf8(m_registryPath.wstring()));
             return false;
         }
 
         const std::streampos endPos = file.tellg();
         if (endPos < static_cast<std::streampos>(kRegistryHeaderSize))
         {
-            //BT_CORE_ERROR("AssetRegistry: Archivo truncado '{}'.", WideToUtf8(m_registryPath.wstring()));
+            BR_CORE_ERROR("AssetRegistry: Archivo truncado '{}'.", WideToUtf8(m_registryPath.wstring()));
             return false;
         }
 
@@ -149,7 +149,7 @@ namespace Bruno
         BinaryReader reader(fileBytes);
         if (!reader.ValidateHeader(kAssetRegistryMagic, kAssetRegistryVersion))
         {
-            //BT_CORE_ERROR("AssetRegistry: Magic o version invalida en '{}'. Se genera backup .corrupt.", WideToUtf8(m_registryPath.wstring()));
+            BR_CORE_ERROR("AssetRegistry: Magic o version invalida en '{}'. Se genera backup .corrupt.", WideToUtf8(m_registryPath.wstring()));
             backupCorrupt();
             return false;
         }
@@ -164,7 +164,7 @@ namespace Bruno
 
         if (bodySize != static_cast<uint64_t>(fileBytes.size() - kRegistryHeaderSize))
         {
-            //BT_CORE_ERROR("AssetRegistry: Tamanio de cuerpo inconsistente en '{}'.", WideToUtf8(m_registryPath.wstring()));
+            BR_CORE_ERROR("AssetRegistry: Tamanio de cuerpo inconsistente en '{}'.", WideToUtf8(m_registryPath.wstring()));
             backupCorrupt();
             return false;
         }
@@ -172,7 +172,7 @@ namespace Bruno
         std::span<const uint8_t> bodySpan(fileBytes.data() + kRegistryHeaderSize, static_cast<size_t>(bodySize));
         if (HashBytesFNV1a64(bodySpan) != expectedChecksum)
         {
-            //BT_CORE_ERROR("AssetRegistry: Checksum corrupto en '{}'. Se genera backup .corrupt.", WideToUtf8(m_registryPath.wstring()));
+            BR_CORE_ERROR("AssetRegistry: Checksum corrupto en '{}'. Se genera backup .corrupt.", WideToUtf8(m_registryPath.wstring()));
             backupCorrupt();
             return false;
         }
@@ -227,7 +227,7 @@ namespace Bruno
             const AssetHandle handle = static_cast<AssetHandle>(rawHandle);
             if (newTable.Contains(handle))
             {
-                //BT_CORE_WARN("AssetRegistry: Handle duplicado {} ignorado al cargar.", rawHandle);
+                BR_CORE_WARN("AssetRegistry: Handle duplicado {} ignorado al cargar.", rawHandle);
                 continue;
             }
 
@@ -252,7 +252,7 @@ namespace Bruno
                 const std::wstring key = NormalizePathKey(meta.Filename);
                 if (key.empty() || newPathToHandle.find(key) != newPathToHandle.end())
                 {
-                    //BT_CORE_WARN("AssetRegistry: Ruta duplicada o vacia ignorada ('{}').", relPathUtf8);
+                    BR_CORE_WARN("AssetRegistry: Ruta duplicada o vacia ignorada ('{}').", relPathUtf8);
                     continue;
                 }
                 newPathToHandle[key] = handle;
@@ -493,7 +493,7 @@ namespace Bruno
         {
             if (meta.IsMissing && meta.EntryKind == AssetEntryKind::DiskAsset)
             {
-                //BT_CORE_WARN("AssetRegistry: Asset faltante en disco '{}' (Handle={}).",WideToUtf8(meta.Filename), static_cast<uint64_t>(handle));
+                BR_CORE_WARN("AssetRegistry: Asset faltante en disco '{}' (Handle={}).",WideToUtf8(meta.Filename), static_cast<uint64_t>(handle));
 
                 if (auto childrenIt = m_parentToChildren.find(static_cast<uint64_t>(handle));
                     childrenIt != m_parentToChildren.end())

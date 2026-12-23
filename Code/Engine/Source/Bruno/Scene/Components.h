@@ -25,6 +25,15 @@ namespace Bruno
 		NameComponent(const NameComponent& other) = default;
 		NameComponent(std::wstring name) : Name(name) { }
 	};
+	
+	struct TagComponent
+	{
+		std::wstring Tag;
+
+		TagComponent() = default;
+		TagComponent(const TagComponent& other) = default;
+		TagComponent(std::wstring tag) : Tag(tag) { }
+	};
 
 	struct HierarchyComponent
 	{
@@ -61,7 +70,7 @@ namespace Bruno
 			
 			if (!isValid)
 			{
-				BR_CORE_TRACE << "Matrix decompose not valid!" << std::endl;
+				BR_CORE_TRACE("Matrix decompose not valid!");
 			}
 		}
 

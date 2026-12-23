@@ -85,6 +85,7 @@ namespace Bruno
 		}
 
 		entt::registry& GetRegistry() { return m_registry; }
+		const entt::registry& GetRegistry() const { return m_registry; }
 		
 		friend class SceneRenderer;
 		friend class ObjectSelector;

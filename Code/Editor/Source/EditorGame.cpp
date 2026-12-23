@@ -4,7 +4,6 @@
 #include "Bruno/Platform/Windows/BertaWindow.h"
 #include "Bruno/Renderer/Model.h"
 #include "Bruno/Scene/Scene.h"
-#include "Bruno/Content/ContentTypeReaderManager.h"
 #include "Content/EditorAssetManager.h"
 
 #include "Panels/Scene/SceneDocument.h"

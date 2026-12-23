@@ -3,6 +3,7 @@
 
 #include "Bruno/Core/Game.h"
 #include <iostream>
+#include <map>
 
 namespace Bruno
 {
@@ -60,7 +61,7 @@ namespace Bruno
 		wcex.hIconSm = LoadIconW(wcex.hInstance, L"IDI_ICON");
 		if (!RegisterClassExW(&wcex))
 		{
-			BR_CORE_ERROR << "RegisterClassExW Failed." << std::endl;
+			BR_CORE_ERROR("RegisterClassExW Failed.");
 			return;
 		}
 				
@@ -75,7 +76,7 @@ namespace Bruno
 
 		if (!AdjustWindowRectExForDpi(&scaledWindowRect, WS_OVERLAPPEDWINDOW, false, 0, dpi))
 		{
-			BR_CORE_ERROR << "AdjustWindowRectExForDpi Failed." << std::endl;
+			BR_CORE_ERROR("AdjustWindowRectExForDpi Failed.");
 			return;
 		}
 
@@ -99,7 +100,7 @@ namespace Bruno
 
 		if (!m_hwnd)
 		{
-			BR_CORE_ERROR << "CreateWindow Failed." << std::endl;
+			BR_CORE_ERROR("CreateWindow Failed.");
 			return;
 		}
 
@@ -170,7 +171,7 @@ namespace Bruno
 		auto it = g_debugWndMessages.find(message);
 		if (it != g_debugWndMessages.end())
 		{
-			BR_CORE_TRACE << "WndProc message: " << it->second << std::endl;
+			BR_CORE_TRACE("WndProc message: {}", it->second);
 		}
 #endif
 		//TODO: eliminar la dependencia con la clase Game. Implementar eventos!
@@ -229,7 +230,7 @@ namespace Bruno
 						window->m_minimized = true;
 						if (!window->m_inSuspend)
 						{
-							BR_CORE_TRACE << "OnSuspending" << std::endl;
+							BR_CORE_TRACE("OnSuspending");
 							//window->Suspend();
 						}
 						window->m_inSuspend = true;
@@ -240,7 +241,7 @@ namespace Bruno
 					window->m_minimized = false;
 					if (window->m_inSuspend)
 					{
-						BR_CORE_TRACE << "OnResuming" << std::endl;
+						BR_CORE_TRACE("OnResuming");
 						//window->Resume();
 					}
 					window->m_inSuspend = false;
@@ -250,14 +251,14 @@ namespace Bruno
 					window->m_data.Height = HIWORD(lParam);
 					window->m_data.Width = LOWORD(lParam);
 
-					BR_CORE_TRACE << "OnResize" << std::endl;
+					BR_CORE_TRACE("OnResize");
 					window->m_game->OnResize();
 				}
 			}
 			break;
 
 		case WM_ENTERSIZEMOVE:
-			BR_CORE_TRACE << "Native enter size move" << std::endl;
+			BR_CORE_TRACE("Native enter size move");
 			window->m_inSizeMove = true;
 			window->BeginScreenDeviceChange();
 			window->m_game->OnResizeMoveStarted();
@@ -265,7 +266,7 @@ namespace Bruno
 
 		case WM_EXITSIZEMOVE:
 		{
-			BR_CORE_TRACE << "Native exit size move" << std::endl;
+			BR_CORE_TRACE("Native exit size move");
 			window->m_inSizeMove = false;
 
 			RECT rc;
@@ -277,7 +278,7 @@ namespace Bruno
 
 			if (window->m_prevClientWidth != clientWidth || window->m_prevClientHeight != clientHeight)
 			{
-				BR_CORE_TRACE << "OnResize" << std::endl;
+				BR_CORE_TRACE("OnResize");
 				window->m_data.Height = clientHeight;
 				window->m_data.Width = clientWidth;
 
@@ -300,12 +301,12 @@ namespace Bruno
 			{
 				if (wParam)
 				{
-					BR_CORE_TRACE << "Activated" << std::endl;
+					BR_CORE_TRACE("Activated");
 					window->m_game->OnActivated();
 				}
 				else
 				{
-					BR_CORE_TRACE << "Deactivated" << std::endl;
+					BR_CORE_TRACE("Deactivated");
 					window->m_game->OnDeactivated();
 				}
 			}
@@ -317,7 +318,7 @@ namespace Bruno
 			case PBT_APMQUERYSUSPEND:
 				if (!window->m_inSuspend)
 				{
-					BR_CORE_TRACE << "OnSuspending" << std::endl;
+					BR_CORE_TRACE("OnSuspending");
 					//window->Suspend();
 				}
 
@@ -329,7 +330,7 @@ namespace Bruno
 				{
 					if (window->m_inSuspend)
 					{
-						BR_CORE_TRACE << "OnResuming" << std::endl;
+						BR_CORE_TRACE("OnResuming");
 						//window->Resume();
 					}
 					window->m_inSuspend = false;

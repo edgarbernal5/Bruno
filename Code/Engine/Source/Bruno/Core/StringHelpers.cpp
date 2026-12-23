@@ -17,17 +17,35 @@ namespace Bruno
 		return wstrTo;
 	}
 
-	std::string WStringToString(const std::wstring& wstr)
+	std::string ToUtf8(const std::wstring& wide)
 	{
-		if (wstr.empty())
+		if (wide.empty())
 		{
-			return "";
+			return {};
 		}
 		
-		int sizeNeeded = WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), static_cast<int>(wstr.size()), nullptr, 0, nullptr, nullptr);
-		std::string strTo(sizeNeeded, 0);
-		
-		WideCharToMultiByte(CP_UTF8, 0, wstr.c_str(), static_cast<int>(wstr.size()), strTo.data(), sizeNeeded, nullptr, nullptr);
-		return strTo;
+#if defined(BR_PLATFORM_WINDOWS)
+		if (wide.size() > static_cast<size_t>((std::numeric_limits<int>::max)()))
+		{
+			return {};
+		}
+
+		const int srcLen = static_cast<int>(wide.size());
+		const int needed = ::WideCharToMultiByte(
+			CP_UTF8, 0, wide.data(), srcLen, nullptr, 0, nullptr, nullptr);
+		if (needed <= 0)
+			return {};
+
+		std::string result(static_cast<size_t>(needed), '\0');
+		::WideCharToMultiByte(
+			CP_UTF8, 0, wide.data(), srcLen, result.data(), needed, nullptr, nullptr);
+		return result;
+#else
+		std::string result;
+		result.reserve(wide.size());
+		for (wchar_t ch : wide)
+			result.push_back(ch < 128 ? static_cast<char>(ch) : '?');
+		return result;
+#endif
 	}
 }
