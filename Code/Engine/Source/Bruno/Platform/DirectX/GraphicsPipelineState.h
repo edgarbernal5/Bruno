@@ -56,6 +56,7 @@ namespace Bruno
         MultiSampleState MultiSample;
         
         size_t ComputeHash() const;
+        bool operator==(const GraphicsPipelineStateDesc& other) const;
     };
     
     class GraphicsPipelineState

@@ -38,7 +38,6 @@ namespace Bruno
     }
 
     std::shared_ptr<ShaderProgram> EditorShaderProvider::LoadOrCompile(const ShaderCompileDesc& desc, uint64_t keyHash)
-   
     {
         // Opción óptima: reutilizar ShaderImporter / CookedCache si el hash de fuente + #include coincide.
         // Compilación directa de fallback con DXC:

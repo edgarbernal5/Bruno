@@ -111,8 +111,6 @@
     <ClInclude Include="Source\Bruno\Content\Packaging\PakWriter.h" />
     <ClInclude Include="Source\Bruno\Content\Packaging\ZlibAPI.h" />
     <ClInclude Include="Source\Bruno\Content\RuntimeAssetManager.h" />
-    <ClInclude Include="Source\Bruno\Content\Runtime\MaterialDeserializer.h" />
-    <ClInclude Include="Source\Bruno\Content\Serialization\EnumTypes.h" />
     <ClInclude Include="Source\Bruno\Content\Serialization\MaterialSerialization.h" />
     <ClInclude Include="Source\Bruno\Content\Serialization\ModelSerialization.h" />
     <ClInclude Include="Source\Bruno\Content\Serialization\SceneSerialization.h" />
@@ -233,7 +231,6 @@
     <ClCompile Include="Source\Bruno\Content\Packaging\PakWriter.cpp" />
     <ClCompile Include="Source\Bruno\Content\Packaging\ZlibAPI.cpp" />
     <ClCompile Include="Source\Bruno\Content\RuntimeAssetManager.cpp" />
-    <ClCompile Include="Source\Bruno\Content\Runtime\MaterialDeserializer.cpp" />
     <ClCompile Include="Source\Bruno\Content\Serialization\MaterialSerialization.cpp" />
     <ClCompile Include="Source\Bruno\Content\Serialization\ModelSerialization.cpp" />
     <ClCompile Include="Source\Bruno\Content\Serialization\SceneSerialization.cpp" />

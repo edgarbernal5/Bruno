@@ -15,9 +15,8 @@ namespace Bruno
     {
     public:
         virtual ~IShaderProvider() = default;
-        virtual std::shared_ptr<ShaderProgram> LoadOrCompile(
-            const ShaderCompileDesc& normalizedDesc,
-            uint64_t keyHash) = 0;
+        
+        virtual std::shared_ptr<ShaderProgram> LoadOrCompile(const ShaderCompileDesc& normalizedDesc, uint64_t keyHash) = 0;
     };
 
     class ShaderLibrary

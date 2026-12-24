@@ -12,6 +12,8 @@
 #include "Panels/ContentBrowserPanel.h"
 
 #include "AssetEditors/AssetEditorService.h"
+#include "Bruno/Renderer/ShaderLibrary.h"
+#include "Content/EditorShaderProvider.h"
 #include "Panels/ProfilerPanel.h"
 #include "Panels/Shadows/ShadowsPanel.h"
 
@@ -194,6 +196,10 @@ namespace Bruno
 
 		m_assetManager = std::make_shared<EditorAssetManager>(m_applicationParameters.WorkingDirectory);
 		m_editorAssetManager = m_assetManager->As<EditorAssetManager>();
+		
+		auto shaderProvider = std::make_shared<EditorShaderProvider>();
+		ShaderLibrary::Initialize(shaderProvider);
+		
 		InitializeUI();
 	}
 }

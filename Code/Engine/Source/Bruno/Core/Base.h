@@ -11,7 +11,15 @@ namespace Bruno
 	inline void HashCombine(size_t& seed, const T& v)
 	{
 		std::hash<T> hasher;
-		seed ^= hasher(v) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+		const size_t h = hasher(v);
+		if constexpr (sizeof(size_t) == 8)
+		{
+			seed ^= h + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
+		}
+		else
+		{
+			seed ^= h + 0x9e3779b9U + (seed << 6) + (seed >> 2);
+		}
 	}
 }
 
