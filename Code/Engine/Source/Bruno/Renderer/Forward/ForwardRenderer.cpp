@@ -308,8 +308,8 @@ namespace Bruno
         psoDesc.RootSignature = m_forwardRootSig.get();
         psoDesc.InputLayout = VertexPositionNormalTexture::GetLayout();
 		
-        psoDesc.VertexShaderDesc = { L"Shaders/ForwardOpaque.hlsl", L"VSMain", L"vs_6_0" };
-        psoDesc.PixelShaderDesc = { L"Shaders/ForwardOpaque.hlsl", L"PSMain", L"ps_6_0" };
+        psoDesc.VertexShaderDesc = { L"engine/Shaders/ForwardOpaque.hlsl", L"VSMain", L"vs_6_0" };
+        psoDesc.PixelShaderDesc = { L"engine/Shaders/ForwardOpaque.hlsl", L"PSMain", L"ps_6_0" };
 		
         psoDesc.RasterizerDesc.CullMode = CullMode::Back;
         psoDesc.RasterizerDesc.FillMode = FillMode::Solid;

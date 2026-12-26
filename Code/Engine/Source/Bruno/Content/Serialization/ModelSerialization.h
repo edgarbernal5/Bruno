@@ -43,7 +43,7 @@ namespace Bruno
         uint32_t VertexCount = 0u;
         uint32_t IndexCount = 0u;
         uint32_t MaterialIndex = 0xFFFFFFFFu;
-        AssetHandle MaterialHandle = UUID::None;
+        AssetHandle MaterialHandle = AssetHandle::None;
         float BoundsMin[3]{ 0.0f, 0.0f, 0.0f };
         float BoundsMax[3]{ 0.0f, 0.0f, 0.0f };
     };

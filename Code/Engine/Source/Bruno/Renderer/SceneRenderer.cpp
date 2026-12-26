@@ -202,7 +202,7 @@ namespace Bruno
 		shadowDesc.RootSignature = m_shadowRootSig.get();
     
 		// Solo cargamos el Vertex Shader. El Pixel Shader queda en nullptr/vacío.
-		shadowDesc.VertexShaderDesc = { L"Shaders/ShadowMap.hlsl", L"VSMain", L"vs_6_0" };
+		shadowDesc.VertexShaderDesc = { L"engine/Shaders/ShadowMap.hlsl", L"VSMain", L"vs_6_0" };
     
 		shadowDesc.InputLayout = VertexPosition::GetLayout();
 		shadowDesc.Topology = PrimitiveTopology::TriangleList;
@@ -279,7 +279,7 @@ namespace Bruno
 		
 		auto entities = m_scene->GetAllEntitiesWith<TransformComponent, ModelComponent>();
 		
-		AssetHandle currentModel = UUID::None;
+		AssetHandle currentModel = AssetHandle::None;
 		for (entt::entity entity : visibleEntities)
 		{
 			const auto& transform = entities.get<TransformComponent>(entity);

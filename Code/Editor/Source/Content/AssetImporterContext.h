@@ -10,6 +10,7 @@ namespace Bruno
 	class CookedCache;
 	struct AssetCookVersions;
 	class EditorAssetManager;
+	class ShaderIncludeContext;
 
 	class AssetImporterContext
 	{
@@ -34,6 +35,7 @@ namespace Bruno
 		
 		[[nodiscard]] AssetHandle GetCurrentAssetHandle() const noexcept { return m_currentAssetHandle; }
 		[[nodiscard]] CookedCache* GetCookedCache() const noexcept { return m_cookedCache; }
+		[[nodiscard]] ShaderIncludeContext GetShaderIncludeContext() const;
 	private:
 		EditorAssetManager& m_assetManager;
 		CookedCache* m_cookedCache{ nullptr };

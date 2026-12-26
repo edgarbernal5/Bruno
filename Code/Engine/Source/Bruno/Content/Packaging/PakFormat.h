@@ -104,7 +104,7 @@ namespace Bruno
     // Entrada en memoria del índice O(1) de PakReader
     struct PakEntryInfo
     {
-        AssetHandle Handle        = UUID::None;
+        AssetHandle Handle        = AssetHandle::None;
         AssetType Type            = AssetType::None;
         PakCompression Compression = PakCompression::None;
         uint8_t Flags             = static_cast<uint8_t>(PakEntryFlags::None);

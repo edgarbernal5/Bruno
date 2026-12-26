@@ -2,6 +2,7 @@
 #include "EditorShaderProvider.h"
 
 #include "Berta/Core/Base.h"
+#include "Bruno/Core/StringHelpers.h"
 #include "Bruno/Platform/DirectX/Shader.h"
 #include "Bruno/Platform/DirectX/ShaderCompiler.h"
 #include "Bruno/Renderer/ShaderCompileDesc.h"
@@ -37,25 +38,52 @@ namespace Bruno
         }
     }
 
+    EditorShaderProvider::EditorShaderProvider(EditorAssetManager& assetManager) :
+        m_assetManager(assetManager)
+    {
+    }
+
     std::shared_ptr<ShaderProgram> EditorShaderProvider::LoadOrCompile(const ShaderCompileDesc& desc, uint64_t keyHash)
     {
-        // Opción óptima: reutilizar ShaderImporter / CookedCache si el hash de fuente + #include coincide.
-        // Compilación directa de fallback con DXC:
-        ShaderCompiler compiler;
-        auto byteCode = compiler.CompileFromFile(
-            desc.FilePath.c_str(),
-            desc.EntryPoint.c_str(),
-            desc.Profile.c_str());
+        // 1. Validar etapa (idealmente DeduceShaderStageFromProfile vive en Shader.h)
+        const ShaderStage stage = DeduceShaderStageFromProfile(desc.Profile);
+        if (stage == ShaderStage::Unknown)
+        {
+            BR_CORE_ERROR("EditorShaderProvider: perfil desconocido '{}'.",
+                Bruno::ToUtf8(desc.Profile));
+            return nullptr;
+        }
 
-        if (!byteCode)
+        // 2. Resolver ruta virtual ("engine/..." o "game/...") a ruta física absoluta
+        //    (m_vfs y m_paths son inmutables tras construir EditorAssetManager -> thread-safe)
+        const auto resolved = m_assetManager.GetVFS().ResolvePhysicalPath(desc.FilePath);
+        if (!resolved.has_value())
+        {
+            BR_CORE_ERROR("EditorShaderProvider: no se pudo resolver la ruta virtual '{}'.", Bruno::ToUtf8(desc.FilePath));
+            return nullptr;
+        }
+
+        // 3. Compilar con rutas -I absolutas y redirección de overrides para .hlsli
+        const ShaderIncludeContext includeCtx = m_assetManager.GetShaderIncludeContext();
+
+        // Instancia local: seguro cuando ShaderLibrary compila dos shaders distintos en paralelo
+        ShaderCompiler compiler;
+        ShaderCompileResult result = compiler.CompileFromFileWithDependencies(
+            resolved.value(),
+            desc.EntryPoint,
+            desc.Profile,
+            &includeCtx);
+
+        if (!result.Success || !result.Bytecode || result.Bytecode->GetBufferSize() == 0)
         {
             return nullptr;
         }
 
+        // 4. Guardar la ruta virtual canónica (desc.FilePath), NUNCA la física
         return std::make_shared<ShaderProgram>(
-            DeduceShaderStageFromProfile(desc.Profile),
-            std::move(byteCode),
-            Berta::StringUtils::WideToUTF8(desc.EntryPoint), // helper local en .cpp sin filtrar <windows.h> al header
+            stage,
+            std::move(result.Bytecode),
+            Bruno::ToUtf8(desc.EntryPoint),
             desc.Profile,
             desc.FilePath,
             keyHash);

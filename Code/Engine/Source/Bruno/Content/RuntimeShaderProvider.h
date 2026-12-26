@@ -22,6 +22,7 @@ namespace Bruno
         // coincida con las rutas relativas que piden los GraphicsPipelineStateDesc.
         using PathNormalizerFn = std::function<std::wstring(std::wstring_view)>;
 
+    public:
         explicit RuntimeShaderProvider(RuntimeAssetManager& assetManager);
 
         void SetPathNormalizer(PathNormalizerFn normalizer);

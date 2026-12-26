@@ -562,8 +562,8 @@ namespace Bruno
 		GraphicsPipelineStateDesc psoDesc = {};    
 		psoDesc.RootSignature = m_marqueeRootSig.get();
 		
-		psoDesc.VertexShaderDesc = { L"Shaders/Marquee.hlsl", L"VSMain", L"vs_6_0" };
-		psoDesc.PixelShaderDesc = { L"Shaders/Marquee.hlsl", L"PSMain", L"ps_6_0" };
+		psoDesc.VertexShaderDesc = { L"engine/Shaders/Marquee.hlsl", L"VSMain", L"vs_6_0" };
+		psoDesc.PixelShaderDesc = { L"engine/Shaders/Marquee.hlsl", L"PSMain", L"ps_6_0" };
 		
 		psoDesc.RasterizerDesc.CullMode = CullMode::None;
 		

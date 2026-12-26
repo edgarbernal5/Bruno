@@ -114,7 +114,7 @@ namespace Bruno
 			else
 			{
 				sub.MaterialIndex  = 0xFFFFFFFFu;
-				sub.MaterialHandle = UUID::None;
+				sub.MaterialHandle = AssetHandle::None;
 			}
 
 			// Evita propagar FLT_MAX/-FLT_MAX si una submesh viene vacía
@@ -392,7 +392,7 @@ namespace Bruno
 		{
 			if (aiMaterial->GetTextureCount(type) == 0)
 			{
-				return UUID::None;
+				return AssetHandle::None;
 			}
 
 			aiString textureRelativePath;
@@ -407,13 +407,13 @@ namespace Bruno
 					return context.ImportAsset(filenameTexture);
 				}
 			}
-			return UUID::None;
+			return AssetHandle::None;
 		};
 		
 		// 1. Extraer Texturas PBR
 		// Primero intentamos BaseColor (PBR), si no, caemos a Diffuse clásico
 		materialContentItem.AlbedoMap = ImportTextureType(aiTextureType_BASE_COLOR);
-		if (materialContentItem.AlbedoMap == UUID::None)
+		if (materialContentItem.AlbedoMap == AssetHandle::None)
 		{
 			materialContentItem.AlbedoMap = ImportTextureType(aiTextureType_DIFFUSE);
 		}

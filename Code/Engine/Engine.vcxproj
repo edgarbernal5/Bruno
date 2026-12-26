@@ -105,6 +105,7 @@
     <ClInclude Include="Source\Bruno\Content\AssetHandle.h" />
     <ClInclude Include="Source\Bruno\Content\AssetHasher.h" />
     <ClInclude Include="Source\Bruno\Content\AssetRegistry.h" />
+    <ClInclude Include="Source\Bruno\Content\AssetVFS.h" />
     <ClInclude Include="Source\Bruno\Content\CookedCache.h" />
     <ClInclude Include="Source\Bruno\Content\Packaging\IPakCompressor.h" />
     <ClInclude Include="Source\Bruno\Content\Packaging\PakBase.h" />
@@ -120,6 +121,7 @@
     <ClInclude Include="Source\Bruno\Content\Serialization\ShaderSerialization.h" />
     <ClInclude Include="Source\Bruno\Content\Serialization\TextureSerialization.h" />
     <ClInclude Include="Source\Bruno\Core\BinaryStream.h" />
+    <ClInclude Include="Source\Bruno\Core\EnginePaths.h" />
     <ClInclude Include="Source\Bruno\Core\Events\Event.h" />
     <ClInclude Include="Source\Bruno\Content\AssetExtensions.h" />
     <ClInclude Include="Source\Bruno\Content\AssetManager.h" />
@@ -231,6 +233,7 @@
     <ClCompile Include="Source\Bruno\Content\AssetManager.cpp" />
     <ClCompile Include="Source\Bruno\Content\AssetRegistry.cpp" />
     <ClCompile Include="Source\Bruno\Content\AssetTable.cpp" />
+    <ClCompile Include="Source\Bruno\Content\AssetVFS.cpp" />
     <ClCompile Include="Source\Bruno\Content\CookedCache.cpp" />
     <ClCompile Include="Source\Bruno\Content\Packaging\PakBase.cpp" />
     <ClCompile Include="Source\Bruno\Content\Packaging\PakFormat.cpp" />
@@ -246,6 +249,7 @@
     <ClCompile Include="Source\Bruno\Content\Serialization\TextureSerialization.cpp" />
     <ClCompile Include="Source\Bruno\Core\Assert.cpp" />
     <ClCompile Include="Source\Bruno\Core\BinaryStream.cpp" />
+    <ClCompile Include="Source\Bruno\Core\EnginePaths.cpp" />
     <ClCompile Include="Source\Bruno\Core\JobSystem.cpp" />
     <ClCompile Include="Source\Bruno\Core\Logging\LogFormatters.cpp" />
     <ClCompile Include="Source\Bruno\Core\Logging\LogSinks.cpp" />
@@ -280,6 +284,7 @@
     <ClCompile Include="Source\Bruno\Platform\DirectX\UploadContext.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\UploadHeap.cpp" />
     <ClCompile Include="Source\Bruno\Platform\DirectX\VertexBuffer.cpp" />
+    <ClCompile Include="Source\Bruno\Platform\Windows\WindowsEnginePaths.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Deferred\GBuffer.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Deferred\SceneRendererDeferred.cpp" />
     <ClCompile Include="Source\Bruno\Renderer\Forward\ForwardRenderer.cpp" />

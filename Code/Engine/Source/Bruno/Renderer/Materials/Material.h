@@ -30,9 +30,9 @@ namespace Bruno
 		
 		std::string Name;
 
-		AssetHandle AlbedoMap = UUID::None;
-		AssetHandle NormalMap = UUID::None;
-		AssetHandle MetallicRoughnessMap = UUID::None;
+		AssetHandle AlbedoMap = AssetHandle::None;
+		AssetHandle NormalMap = AssetHandle::None;
+		AssetHandle MetallicRoughnessMap = AssetHandle::None;
 
 		Math::Vector4 AlbedoTint = { 1.0f, 1.0f, 1.0f, 1.0f };
 		float MetallicFactor = 0.0f;

@@ -219,7 +219,8 @@ namespace Bruno
 
         std::vector<std::filesystem::path> allIncludedFiles;
         const std::wstring mainHlslWStr = mainHlslPath.wstring();
-
+        const ShaderIncludeContext includeCtx = context.GetShaderIncludeContext();
+        
         for (const auto& stageDesc : stages)
         {
             ShaderCompileResult result = compiler.CompileFromFileWithDependencies(

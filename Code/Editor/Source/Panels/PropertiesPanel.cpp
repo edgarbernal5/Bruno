@@ -246,7 +246,7 @@ namespace Bruno
 								std::cout << "Clear Material " << index << std::endl;
 								entity.Patch<ModelComponent>([index](auto& comp)
 								{
-									comp.Materials->SetMaterial(index, UUID::None);
+									comp.Materials->SetMaterial(index, AssetHandle::None);
 								});
 							});
 							menuContext.Append("Select asset...", [entity, materialAssetHandle](Berta::MenuItem ip)

@@ -172,8 +172,8 @@ namespace Bruno
         GraphicsPipelineStateDesc gbufferDesc = {};
         gbufferDesc.RootSignature = m_gbufferRootSig.get();
 		
-        gbufferDesc.VertexShaderDesc = { L"Shaders/GBufferPass.hlsl", L"VSMain", L"vs_6_0" };
-        gbufferDesc.PixelShaderDesc  = { L"Shaders/GBufferPass.hlsl", L"PSMain", L"ps_6_0" };
+        gbufferDesc.VertexShaderDesc = { L"engine/Shaders/GBufferPass.hlsl", L"VSMain", L"vs_6_0" };
+        gbufferDesc.PixelShaderDesc  = { L"engine/Shaders/GBufferPass.hlsl", L"PSMain", L"ps_6_0" };
 		
         gbufferDesc.InputLayout = VertexPositionNormalTexture::GetLayout();
 		
@@ -196,8 +196,8 @@ namespace Bruno
         // PSO de Iluminación Diferida (Full-Screen Triangle)
         GraphicsPipelineStateDesc deferredDesc = {};
         deferredDesc.RootSignature = m_deferredLightingRootSig.get();
-        deferredDesc.VertexShaderDesc = { L"Shaders/DeferredLighting.hlsl", L"VSMain", L"vs_6_0" }; // Genera el triángulo con SV_VertexID
-        deferredDesc.PixelShaderDesc  = { L"Shaders/DeferredLighting.hlsl", L"PSMain", L"ps_6_0" };
+        deferredDesc.VertexShaderDesc = { L"engine/Shaders/DeferredLighting.hlsl", L"VSMain", L"vs_6_0" }; // Genera el triángulo con SV_VertexID
+        deferredDesc.PixelShaderDesc  = { L"engine/Shaders/DeferredLighting.hlsl", L"PSMain", L"ps_6_0" };
     
         deferredDesc.RasterizerDesc.CullMode = CullMode::None;
         deferredDesc.RasterizerDesc.FillMode = FillMode::Solid;
@@ -213,8 +213,8 @@ namespace Bruno
         // Local Lights PSOs (Additive Blending + Early-Z Rejection)
         GraphicsPipelineStateDesc localLightDesc = {};
         localLightDesc.RootSignature = m_localLightsRootSig.get();
-        localLightDesc.VertexShaderDesc = { L"Shaders/LocalLights.hlsl", L"VSMain", L"vs_6_0" };
-        localLightDesc.PixelShaderDesc  = { L"Shaders/LocalLights.hlsl", L"PSMain", L"ps_6_0" };
+        localLightDesc.VertexShaderDesc = { L"engine/Shaders/LocalLights.hlsl", L"VSMain", L"vs_6_0" };
+        localLightDesc.PixelShaderDesc  = { L"engine/Shaders/LocalLights.hlsl", L"PSMain", L"ps_6_0" };
         localLightDesc.InputLayout = VertexPosition::GetLayout();
 
         localLightDesc.Topology = PrimitiveTopology::TriangleList;

@@ -12,6 +12,9 @@
 #include "Bruno/Content/CookedCache.h"
 
 #include "Bruno/Content/AssetHandle.h"
+#include "Bruno/Core/EnginePaths.h"
+#include "Bruno/Platform/DirectX/ShaderCompiler.h"
+
 namespace Bruno
 {
 	class Scene;
@@ -21,12 +24,21 @@ namespace Bruno
 		BR_RTTI_DECLARATION(EditorAssetManager, AbstractAssetManager);
 
 	public:
-		explicit EditorAssetManager(const std::wstring& projectPath);
-
-		std::shared_ptr<Asset> GetAssetRaw(const AssetHandle& assetHandle) override;
+		explicit EditorAssetManager(const std::wstring& projectPath, bool allowEngineWrites = false);
+		explicit EditorAssetManager(const EnginePaths& paths, bool allowEngineWrites = false);
 		
 		[[nodiscard]]std::wstring GetAbsolutePath(const std::wstring& path) const;
+		
+		// Consultas VFS / Engine Mount
+		[[nodiscard]] const EnginePaths& GetPaths() const noexcept { return m_paths; }
+		[[nodiscard]] const AssetVFS& GetVFS() const noexcept { return m_vfs; }
+		[[nodiscard]] bool IsEngineAsset(AssetHandle handle) const;
+		[[nodiscard]] bool IsAssetReadOnly(AssetHandle handle) const;
+		[[nodiscard]] std::vector<AssetHandle> GetCoreEngineShaderHandles() const;
+		
+		std::shared_ptr<Asset> GetAssetRaw(const AssetHandle& assetHandle) override;
 
+		bool TryGetAnyMetadata(AssetHandle handle, AssetMetadata& outMeta) const;
 		const AssetMetadata& GetMetadata(const AssetHandle& handle) const;
 		const AssetMetadata& GetMetadata(const std::wstring& filename);
 		AssetHandle ImportAsset(const std::wstring& filename);
@@ -63,11 +75,28 @@ namespace Bruno
 		[[nodiscard]] CookedCache& GetCookedCache() noexcept { return m_cookedCache; }
 		[[nodiscard]] const CookedCache& GetCookedCache() const noexcept { return m_cookedCache; }
 		[[nodiscard]] AssetRegistry& GetRegistry() noexcept { return m_registry; }
+		
+		[[nodiscard]] ShaderIncludeContext GetShaderIncludeContext() const
+		{
+			return ShaderIncludeContext{
+				m_vfs.GetEngineContentDir(),
+				m_vfs.GetEngineOverrideDir(),
+				{ m_paths.ProjectAssetsDir / L"Shaders" }
+			};
+		}
 	protected:
 		ScenePayloadPtr LoadScenePayloadFromStorage(const AssetHandle& handle) override;
 		AssetType GetAssetType(const AssetHandle& handle) const override;
 		
 	private:
+		void InitializeInternal();
+		void ProcessEngineMount();
+		void UpdateAnySourceInfo(
+			AssetHandle handle,
+			uint64_t fileSize,
+			int64_t writeTicks,
+			uint64_t sourceHash);
+		
 		uint64_t ResolveCurrentSourceHash(AssetMetadata& meta);
 		bool EnsureCookedPayload(
 			AssetHandle handle,
@@ -78,12 +107,20 @@ namespace Bruno
 		void GetAssetsDirectory(const std::wstring& directoryPath);
 		void ProcessDirectory(const std::wstring& directoryPath);
 		
-		std::wstring m_projectPath;
+		// ¡Orden importante! m_paths debe declararse ANTES de m_registry y m_cookedCache
+		EnginePaths m_paths;
+		AssetVFS m_vfs;
+		bool m_allowEngineWrites = false;
+
+		std::wstring m_projectPath; // Apunta a m_paths.ProjectAssetsDir por compatibilidad
 
 		AssetRegistry m_registry;
 		CookedCache m_cookedCache;
 		ImporterManager m_importerManager;
 
+		std::unordered_map<AssetHandle, AssetMetadata> m_engineAssets;
+		std::unordered_map<std::wstring, AssetHandle> m_enginePathToHandle;
+		
 		static AssetMetadata g_nullMetadata;
 	};
 }

@@ -196,7 +196,7 @@ namespace Bruno
 		m_assetManager = std::make_shared<EditorAssetManager>(m_applicationParameters.WorkingDirectory);
 		m_editorAssetManager = m_assetManager->As<EditorAssetManager>();
 		
-		auto shaderProvider = std::make_shared<EditorShaderProvider>();
+		auto shaderProvider = std::make_shared<EditorShaderProvider>(*m_editorAssetManager);
 		ShaderLibrary::Initialize(shaderProvider);
 		
 		InitializeUI();

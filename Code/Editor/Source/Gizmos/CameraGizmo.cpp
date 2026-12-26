@@ -37,8 +37,8 @@ namespace Bruno
         psoDesc.RootSignature = m_rootSignature.get();
         psoDesc.InputLayout = VertexPositionColor::GetLayout();
         
-        psoDesc.VertexShaderDesc = { L"Shaders/UnlitColor.hlsl", L"VSMain", L"vs_6_0" };
-        psoDesc.PixelShaderDesc = { L"Shaders/UnlitColor.hlsl", L"PSMain", L"ps_6_0" };
+        psoDesc.VertexShaderDesc = { L"engine/Shaders/UnlitColor.hlsl", L"VSMain", L"vs_6_0" };
+        psoDesc.PixelShaderDesc = { L"engine/Shaders/UnlitColor.hlsl", L"PSMain", L"ps_6_0" };
         
         psoDesc.RasterizerDesc.CullMode = CullMode::None;
     

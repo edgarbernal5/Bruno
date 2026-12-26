@@ -135,7 +135,7 @@ namespace Bruno
 
 		if (normalizedTarget != m_assetPath)
 		{
-			m_scene->SetHandle(UUID::None);
+			m_scene->SetHandle(AssetHandle::None);
 		}
 
 		if (!m_assetManager->SaveSceneToDisk(*m_scene, m_pipelineShaderHandles, normalizedTarget))

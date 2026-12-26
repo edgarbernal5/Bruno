@@ -231,33 +231,41 @@ namespace Bruno
 
 			return true;
 		}
-	}
-
-	EditorAssetManager::EditorAssetManager(const std::wstring& projectPath) :
-		m_projectPath(projectPath),
-		m_registry(ResolveProjectRoot(projectPath) / L"AssetRegistry.breg"),
-		m_cookedCache(ResolveProjectRoot(projectPath) / L"Library" / L"Cooked")
-	{
-		m_importerManager.Initialize();
 		
-		// 1. Cargar handles previos ANTES de escanear disco
-		m_registry.LoadFromDisk();
+		bool StartsWithPrefixW(std::wstring_view value, std::wstring_view prefix) noexcept
+		{
+			return value.size() >= prefix.size() &&
+				   value.compare(0, prefix.size(), prefix) == 0;
+		}
 
-		// 2. Reconciliar Assets/ conservando handles existentes
-		m_registry.BeginReconcile();
-		ProcessDirectory(projectPath);
-		m_registry.EndReconcile();
-
-		// 3. Persistir solo si aparecieron assets nuevos o cambios de metadata
-		m_registry.SaveToDisk();
-
-		// 4. Precarga temporal existente (excluye Scene y SubAsset)
-		GetAssetsDirectory(projectPath); // TODO: HACK (migrar a carga bajo demanda)
-
-		// 5. Si la importación registró nuevos SubAssets (materiales de modelos), persistirlos
-		m_registry.SaveToDisk();
+		bool IsEngineVirtualPath(const std::filesystem::path& path)
+		{
+			if (path.empty() || path.is_absolute())
+			{
+				return false;
+			}
+			return StartsWithPrefixW(
+				AssetVFS::CanonicalizeVirtualPath(path.wstring()),
+				AssetVFS::kEnginePrefix);
+		}
 	}
-	
+
+	EditorAssetManager::EditorAssetManager(const std::wstring& projectPath, bool allowEngineWrites) : 
+		EditorAssetManager(EnginePaths::Resolve(projectPath), allowEngineWrites)
+	{
+	}
+
+	EditorAssetManager::EditorAssetManager(const EnginePaths& paths, bool allowEngineWrites) :
+		m_paths(paths)
+		, m_allowEngineWrites(allowEngineWrites)
+		, m_projectPath(m_paths.ProjectAssetsDir.wstring())
+		, m_registry(m_paths.ProjectLibraryDir / L"AssetRegistry.breg")
+		, m_cookedCache(m_paths.ProjectLibraryDir / L"Cooked")
+	{
+		m_vfs.Configure(m_paths.ProjectAssetsDir, m_paths.EngineContentDir, m_allowEngineWrites);
+		InitializeInternal();
+	}
+
 	std::shared_ptr<Asset> EditorAssetManager::GetAssetRaw(const AssetHandle& assetHandle)
 	{
 		if (assetHandle == 0)
@@ -331,12 +339,97 @@ namespace Bruno
 		return canonical;
 	}
 
+	bool EditorAssetManager::TryGetAnyMetadata(AssetHandle handle, AssetMetadata& outMeta) const
+	{
+		if (handle == 0)
+		{
+			return false;
+		}
+
+		{
+			std::shared_lock<std::shared_mutex> readLock(m_assetMutex);
+			if (auto it = m_engineAssets.find(handle); it != m_engineAssets.end())
+			{
+				outMeta = it->second;
+				return true;
+			}
+		}
+
+		return m_registry.TryGetMetadata(handle, outMeta);
+	}
+
 	std::wstring EditorAssetManager::GetAbsolutePath(const std::wstring& path) const
 	{
-		std::filesystem::path absolutePath = m_projectPath;
-		absolutePath /= path;
-		
-		return absolutePath.wstring();
+		if (path.empty())
+		{
+			return {};
+		}
+
+		const std::filesystem::path fsPath(path);
+		if (fsPath.is_absolute())
+		{
+			return fsPath.lexically_normal().wstring();
+		}
+
+		// Rutas virtuales explícitas ("engine/...", "game/...", "assets/...")
+		if (auto resolved = m_vfs.ResolvePhysicalPath(path); resolved.has_value())
+		{
+			return resolved->wstring();
+		}
+
+		// Compatibilidad temporal para rutas legacy sin prefijo (ej: L"Models/Car.fbx")
+		const std::wstring canonical = AssetVFS::CanonicalizeVirtualPath(path);
+		if (auto gameResolved = m_vfs.ResolvePhysicalPath(std::wstring(AssetVFS::kGamePrefix) + canonical);
+			gameResolved.has_value())
+		{
+			std::error_code ec;
+			if (std::filesystem::exists(*gameResolved, ec) && !ec)
+			{
+				return gameResolved->wstring();
+			}
+		}
+
+		return (m_paths.ProjectAssetsDir / fsPath).lexically_normal().wstring();
+	}
+
+	bool EditorAssetManager::IsEngineAsset(AssetHandle handle) const
+	{
+		std::shared_lock<std::shared_mutex> readLock(m_assetMutex);
+		return m_engineAssets.contains(handle);
+	}
+
+	bool EditorAssetManager::IsAssetReadOnly(AssetHandle handle) const
+	{
+		return IsEngineAsset(handle) && !m_allowEngineWrites;
+	}
+
+	std::vector<AssetHandle> EditorAssetManager::GetCoreEngineShaderHandles() const
+	{
+		std::vector<std::pair<std::wstring, AssetHandle>> sorted;
+		{
+			std::shared_lock<std::shared_mutex> readLock(m_assetMutex);
+			sorted.reserve(m_engineAssets.size());
+			for (const auto& [handle, meta] : m_engineAssets)
+			{
+				if (meta.Type == AssetType::Shader && !meta.IsMissing)
+				{
+					sorted.emplace_back(meta.Filename, handle);
+				}
+			}
+		}
+
+		// Orden determinístico para builds reproducibles de .pak
+		std::sort(sorted.begin(), sorted.end(),
+			[](const auto& a, const auto& b) { return a.first < b.first; });
+
+		std::vector<AssetHandle> handles;
+		handles.reserve(sorted.size());
+		for (const auto& [path, handle] : sorted)
+		{
+			(void)path;
+			handles.push_back(handle);
+		}
+		return handles;
 	}
 
 	const AssetMetadata& EditorAssetManager::GetMetadata(const AssetHandle& handle) const
@@ -351,28 +444,53 @@ namespace Bruno
 
 	AssetHandle EditorAssetManager::ImportAsset(const std::wstring& filename)
 	{
-		const std::filesystem::path fullPath(filename);
+		if (filename.empty() || IsEngineVirtualPath(filename))
+		{
+			return AssetHandle::None;
+		}
+		std::filesystem::path fullPath(filename);
+		if (!fullPath.is_absolute())
+		{
+			// Si llega ruta relativa ("game/..." o "Models/..."), resolver contra ProjectAssetsDir, nunca contra CWD
+			const std::filesystem::path relNorm = NormalizeToAssetsRelativePath(fullPath);
+			if (relNorm.empty())
+			{
+				return AssetHandle::None;
+			}
+			fullPath = m_paths.ProjectAssetsDir / relNorm;
+		}
+
 		if (ShouldSkipFile(fullPath))
 		{
-			return UUID::None;
+			return AssetHandle::None;
 		}
 		
 		std::error_code ec;
 		if (!std::filesystem::is_regular_file(fullPath, ec) || ec)
 		{
-			return UUID::None;
+			return AssetHandle::None;
 		}
 		
-		std::filesystem::path relativePath = std::filesystem::relative(filename, m_projectPath).lexically_normal();
+		std::filesystem::path relativePath = std::filesystem::relative(
+		fullPath, m_paths.ProjectAssetsDir, ec).lexically_normal();
 		if (ec || relativePath.empty() || IsPathEscapingRoot(relativePath))
 		{
-			return UUID::None;
+			return AssetHandle::None;
+		}
+		
+		// EngineOverrides se monta bajo "engine/" en ProcessEngineMount(); nunca debe registrarse como asset de Game
+		if (EqualsPathSegment(relativePath.begin()->wstring(), AssetVFS::kEngineOverrideFolder))
+		{
+			BR_CORE_WARN(
+				"ImportAsset: '{}' pertenece a EngineOverrides/ y se gestiona desde el mount 'engine/'.",
+				relativePath.string());
+			return AssetHandle::None;
 		}
 		
 		const AssetType assetType = m_importerManager.GetAssetTypeByExtension(relativePath.extension().wstring());
 		if (assetType == AssetType::None)
 		{
-			return UUID::None;
+			return AssetHandle::None;
 		}
 
 		const uint64_t fileSize = std::filesystem::file_size(fullPath);
@@ -403,6 +521,7 @@ namespace Bruno
 
 	bool EditorAssetManager::ExportSceneToPak(const Scene& activeScene, AssetHandle sceneHandle, std::span<const AssetHandle> pipelineShaderHandles, const std::filesystem::path& outputPakPath)
 	{
+		//TODO: ajustar https://gemini.google.com/app/5b72e55a90539130?hl=es con AssetVFS
 		const AssetHandle resolvedSceneHandle = (sceneHandle != 0) ? sceneHandle : activeScene.GetHandle();
 		if (resolvedSceneHandle == 0)
 		{
@@ -445,7 +564,7 @@ namespace Bruno
 
 		struct BakedAssetEntry
 		{
-			AssetHandle Handle = UUID::None;
+			AssetHandle Handle = AssetHandle::None;
 			AssetType Type = AssetType::None;
 		};
 
@@ -492,10 +611,10 @@ namespace Bruno
 
 		// Orden determinístico para builds reproducibles y diffs consistentes
 		std::sort(entriesToPack.begin(), entriesToPack.end(),
-		          [](const BakedAssetEntry& a, const BakedAssetEntry& b)
-		          {
-			          return static_cast<uint64_t>(a.Handle) < static_cast<uint64_t>(b.Handle);
-		          });
+	          [](const BakedAssetEntry& a, const BakedAssetEntry& b)
+	          {
+		          return static_cast<uint64_t>(a.Handle) < static_cast<uint64_t>(b.Handle);
+	          });
 
 		// 3. Escribir .pak de forma streaming (pico de RAM = 1 payload a la vez)
 		if (outputPakPath.has_parent_path())
@@ -715,24 +834,44 @@ namespace Bruno
 				return false;
 			}
 
-			relativeAssetPath = NormalizeToAssetsRelativePath(targetPathInAssets);
-			if (relativeAssetPath.empty())
+			if (IsEngineVirtualPath(targetPathInAssets))
 			{
+				BR_CORE_ERROR("SaveSceneToDisk: No se permite escribir en el mount de solo lectura 'engine/'.");
 				return false;
 			}
 
-			// Si ya existe un asset en esa ruta (sobreescritura en Save As), se reutilizará su handle
+			relativeAssetPath = NormalizeToAssetsRelativePath(targetPathInAssets);
+			if (relativeAssetPath.empty())
+			{
+				BR_CORE_ERROR("SaveSceneToDisk: Ruta destino fuera de Assets/ o reservada (EngineOverrides/).");
+				return false;
+			}
+
+			// Si ya existe un asset en esa ruta (sobreescritura en Save As), reutiliza su handle
 			sceneHandle = m_registry.FindHandleByPath(relativeAssetPath);
 		}
 		// Caso 2: Escena existente (Ctrl+S)
 		else
 		{
+			if (IsEngineAsset(sceneHandle))
+			{
+				BR_CORE_ERROR(
+					"SaveSceneToDisk: La escena {} pertenece al engine y es de solo lectura.",
+					static_cast<uint64_t>(sceneHandle));
+				return false;
+			}
+
 			const AssetMetadata& meta = m_registry.GetMetadata(sceneHandle);
-			if (!meta || meta.Type != AssetType::Scene || meta.Filename.empty())
+			if (!meta || meta.Type != AssetType::Scene || meta.Filename.empty() || !m_vfs.IsWritable(meta.Filename.wstring()))
 			{
 				return false;
 			}
-			relativeAssetPath = meta.Filename;
+
+			relativeAssetPath = NormalizeToAssetsRelativePath(meta.Filename);
+			if (relativeAssetPath.empty())
+			{
+				return false;
+			}
 		}
 
 		// Serializar con el nombre destino y restaurar el anterior si falla
@@ -1002,12 +1141,12 @@ namespace Bruno
 
 	std::filesystem::path EditorAssetManager::NormalizeToAssetsRelativePath(const std::filesystem::path& path) const
 	{
-		if (path.empty())
+		if (path.empty() || IsEngineVirtualPath(path))
 		{
 			return {};
 		}
 
-		const std::filesystem::path rootBase = StripTrailingSeparator(m_projectPath);
+		const std::filesystem::path rootBase = StripTrailingSeparator(m_paths.ProjectAssetsDir);
 		std::error_code ec;
 		std::filesystem::path result;
 
@@ -1043,9 +1182,12 @@ namespace Bruno
 			result = path.lexically_normal();
 
 			auto it = result.begin();
-			if (it != result.end() &&
+			const bool stripGamePrefix = (it != result.end() && EqualsPathSegment(it->wstring(), L"game"));
+			const bool stripAssetsPrefix = (it != result.end() &&
 				EqualsPathSegment(it->wstring(), L"assets") &&
-				EqualsPathSegment(rootBase.filename().wstring(), L"assets"))
+				EqualsPathSegment(rootBase.filename().wstring(), L"assets"));
+
+			if (stripGamePrefix || stripAssetsPrefix)
 			{
 				std::filesystem::path stripped;
 				++it;
@@ -1058,6 +1200,12 @@ namespace Bruno
 		}
 
 		if (IsPathEscapingRoot(result))
+		{
+			return {};
+		}
+
+		// Impedir que una escena/asset de Game se guarde dentro de EngineOverrides/
+		if (EqualsPathSegment(result.begin()->wstring(), AssetVFS::kEngineOverrideFolder))
 		{
 			return {};
 		}
@@ -1135,6 +1283,142 @@ namespace Bruno
 	{
 		AssetMetadata meta{};
 		return m_registry.TryGetMetadata(handle, meta) ? meta.Type : AssetType::None;
+	}
+
+	void EditorAssetManager::InitializeInternal()
+	{
+		m_importerManager.Initialize();
+
+		std::error_code ec;
+		std::filesystem::create_directories(m_paths.ProjectLibraryDir / L"Cooked", ec);
+
+		// 1. Reconciliar SOLO Assets/ del proyecto en AssetRegistry.breg
+		m_registry.LoadFromDisk();
+		m_registry.BeginReconcile();
+		if (std::filesystem::is_directory(m_paths.ProjectAssetsDir, ec) && !ec)
+		{
+			ProcessDirectory(m_paths.ProjectAssetsDir.wstring());
+		}
+		m_registry.EndReconcile();
+		m_registry.SaveToDisk();
+
+		// 2. Descubrir assets del engine en memoria (NO se escriben en AssetRegistry.breg)
+		ProcessEngineMount();
+
+		// 3. Precarga existente del proyecto (excluye Scene y SubAsset)
+		GetAssetsDirectory(m_projectPath);
+
+		// 4. Persistir SubAssets nuevos descubiertos al importar modelos
+		m_registry.SaveToDisk();
+	}
+
+	void EditorAssetManager::ProcessEngineMount()
+	{
+		const std::filesystem::path& engineRoot = m_vfs.GetEngineContentDir();
+        std::error_code ec;
+        if (engineRoot.empty() || !std::filesystem::is_directory(engineRoot, ec) || ec)
+        {
+            BR_CORE_ERROR("EditorAssetManager: EngineContentDir no accesible ('{}').", engineRoot.string());
+            return;
+        }
+
+        std::unordered_map<AssetHandle, AssetMetadata> localEngineAssets;
+        std::unordered_map<std::wstring, AssetHandle> localPathToHandle;
+
+        std::filesystem::recursive_directory_iterator it(
+            engineRoot,
+            std::filesystem::directory_options::skip_permission_denied,
+            ec);
+        const std::filesystem::recursive_directory_iterator end;
+
+        for (; !ec && it != end; it.increment(ec))
+        {
+            std::error_code entryEc;
+            if (!it->is_regular_file(entryEc) || entryEc)
+            {
+                continue;
+            }
+
+            const std::filesystem::path& rawEntryPath = it->path();
+            if (ShouldSkipFile(rawEntryPath))
+            {
+                continue;
+            }
+
+            // Los .hlsli (headers #include) devuelven AssetType::None y se omiten solos
+            const AssetType assetType = m_importerManager.GetAssetTypeByExtension(rawEntryPath.extension().wstring());
+            if (assetType == AssetType::None)
+            {
+                continue;
+            }
+
+            const auto virtualPathOpt = m_vfs.ToVirtualPath(rawEntryPath, AssetMount::Engine);
+            if (!virtualPathOpt.has_value())
+            {
+                continue;
+            }
+
+            // Resuelve aplicando precedencia (EngineOverrides primero cuando exista)
+            bool isOverridden = false;
+            const auto resolvedOpt = m_vfs.ResolvePhysicalPath(*virtualPathOpt, &isOverridden);
+            const std::filesystem::path effectivePath = resolvedOpt.value_or(rawEntryPath);
+
+            const uint64_t fileSize = std::filesystem::file_size(effectivePath, entryEc);
+            if (entryEc)
+            {
+                continue;
+            }
+
+            std::error_code timeEc;
+            const auto writeTime = std::filesystem::last_write_time(effectivePath, timeEc);
+            const int64_t writeTicks = timeEc ? 0 : static_cast<int64_t>(writeTime.time_since_epoch().count());
+
+            const AssetHandle handle = MakeEngineAssetHandle(*virtualPathOpt);
+            if (localEngineAssets.contains(handle))
+            {
+                BR_CORE_ERROR("EditorAssetManager: Colision de handle deterministico en '{}'.",
+                    std::filesystem::path(*virtualPathOpt).string());
+                continue;
+            }
+
+            AssetMetadata meta{};
+            meta.Handle = handle;
+            meta.Type = assetType;
+            meta.Filename = *virtualPathOpt; // ej: L"engine/shaders/csm.hlsl"
+            meta.FileSize = fileSize;
+            meta.LastWriteTimeTicks = writeTicks;
+            meta.IsMissing = false;
+
+            localPathToHandle.emplace(*virtualPathOpt, handle);
+            localEngineAssets.emplace(handle, std::move(meta));
+        }
+
+        const size_t mountedCount = localEngineAssets.size();
+        {
+            std::unique_lock<std::shared_mutex> writeLock(m_assetMutex);
+            m_engineAssets.swap(localEngineAssets);
+            m_enginePathToHandle.swap(localPathToHandle);
+        }
+
+        BR_CORE_INFO("EditorAssetManager: {} asset(s) del engine montados desde '{}'.",
+            mountedCount, engineRoot.string());
+	}
+
+	void EditorAssetManager::UpdateAnySourceInfo(AssetHandle handle, uint64_t fileSize, int64_t writeTicks,
+		uint64_t sourceHash)
+	{
+		{
+			std::unique_lock<std::shared_mutex> writeLock(m_assetMutex);
+			if (auto it = m_engineAssets.find(handle); it != m_engineAssets.end())
+			{
+				it->second.FileSize = fileSize;
+				it->second.LastWriteTimeTicks = writeTicks;
+				it->second.SourceHash = sourceHash;
+				return;
+			}
+		}
+
+		m_registry.UpdateSourceInfo(handle, fileSize, writeTicks, sourceHash);
 	}
 
 	uint64_t EditorAssetManager::ResolveCurrentSourceHash(AssetMetadata& meta)

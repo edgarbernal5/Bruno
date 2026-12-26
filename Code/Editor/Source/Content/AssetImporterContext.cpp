@@ -35,7 +35,7 @@ namespace Bruno
 	{
 		if (!asset)
 		{
-			return UUID::None;
+			return AssetHandle::None;
 		}
 
 		m_assetManager.RegisterSubAssetInstance(m_currentAssetHandle, subAssetKey, asset);
@@ -71,5 +71,10 @@ namespace Bruno
 		}
 
 		m_assetManager.UpdateSourceHash(m_currentAssetHandle, sourceHash);
+	}
+
+	ShaderIncludeContext AssetImporterContext::GetShaderIncludeContext() const
+	{
+		return m_assetManager.GetShaderIncludeContext();
 	}
 }

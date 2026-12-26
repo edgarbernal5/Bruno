@@ -395,7 +395,7 @@ namespace Bruno
         const std::wstring key = NormalizePathKey(relativePath);
         if (key.empty() || type == AssetType::None)
         {
-            return UUID::None;
+            return AssetHandle::None;
         }
 
         std::unique_lock<std::shared_mutex> lock(m_mutex);
@@ -443,7 +443,7 @@ namespace Bruno
     {
         if (contentHash == 0 || type == AssetType::None)
         {
-            return UUID::None;
+            return AssetHandle::None;
         }
 
         const std::wstring newKey = NormalizePathKey(newRelativePath);
@@ -453,7 +453,7 @@ namespace Bruno
             return m_pathToHandle[newKey];
         }
 
-        AssetHandle uniqueCandidate = UUID::None;
+        AssetHandle uniqueCandidate = AssetHandle::None;
         for (const auto& [handle, meta] : m_assetTable)
         {
             if (meta.IsMissing &&
@@ -465,7 +465,7 @@ namespace Bruno
                 if (uniqueCandidate != 0)
                 {
                     // Ambiguo (dos archivos idénticos desaparecidos); no adivinar
-                    return UUID::None;
+                    return AssetHandle::None;
                 }
                 uniqueCandidate = handle;
             }
@@ -473,7 +473,7 @@ namespace Bruno
 
         if (uniqueCandidate == 0)
         {
-            return UUID::None;
+            return AssetHandle::None;
         }
 
         AssetMetadata& meta = m_assetTable[uniqueCandidate];
@@ -519,7 +519,7 @@ namespace Bruno
     {
         if (parentHandle == 0 || type == AssetType::None)
         {
-            return UUID::None;
+            return AssetHandle::None;
         }
 
         const std::string normalizedKey = NormalizeSubAssetKey(subAssetKey);
@@ -580,7 +580,7 @@ namespace Bruno
             return it->second;
         }
         
-        return UUID::None;
+        return AssetHandle::None;
     }
 
     bool AssetRegistry::TryGetMetadata(AssetHandle handle, AssetMetadata& outMetadata) const
@@ -683,7 +683,7 @@ namespace Bruno
 
     AssetHandle AssetRegistry::GenerateUniqueHandleLocked() const
     {
-        AssetHandle handle = UUID::None;
+        AssetHandle handle = AssetHandle::None;
         do
         {
             handle = AssetHandle{}; // Asume tu generador UUID/random de 64-bit
