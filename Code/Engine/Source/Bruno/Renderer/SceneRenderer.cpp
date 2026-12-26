@@ -279,7 +279,7 @@ namespace Bruno
 		
 		auto entities = m_scene->GetAllEntitiesWith<TransformComponent, ModelComponent>();
 		
-		AssetHandle currentModel = 0;
+		AssetHandle currentModel = UUID::None;
 		for (entt::entity entity : visibleEntities)
 		{
 			const auto& transform = entities.get<TransformComponent>(entity);

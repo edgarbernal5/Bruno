@@ -4,6 +4,7 @@
 #include <format>
 #include <string_view>
 
+#include "Bruno/Core/UUID.h"
 #include "Bruno/Math/Math.h"
 
 namespace Bruno::LogDetail
@@ -209,5 +210,14 @@ struct std::formatter<Bruno::Math::Ray> : Bruno::LogDetail::FloatComponentFormat
 		Bruno::LogDetail::WriteText(ctx, ", dir=");
 		WriteTuple(ctx, "(", ")", r.direction.x, r.direction.y, r.direction.z);
 		return Bruno::LogDetail::WriteText(ctx, ")");
+	}
+};
+
+template<>
+struct std::formatter<Bruno::UUID> : std::formatter<uint64_t>
+{
+	auto format(const Bruno::UUID& id, std::format_context& ctx) const
+	{
+		return std::formatter<uint64_t>::format(id.Value(), ctx);
 	}
 };

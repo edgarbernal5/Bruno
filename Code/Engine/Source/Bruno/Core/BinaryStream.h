@@ -214,6 +214,30 @@ namespace Bruno
             }
             return true;
         }
+        
+        [[nodiscard]] bool ReadWStringView(
+            std::wstring_view& outView,
+            uint32_t maxLength = kDefaultMaxStringLength) noexcept
+        {
+            uint32_t len = 0;
+            if (!Read(len) || len > maxLength || !CanRead(len))
+            {
+                return false;
+            }
+
+            if (len == 0)
+            {
+                outView = {};
+            }
+            else
+            {
+                outView = std::wstring_view(
+                    reinterpret_cast<const wchar_t*>(m_data.data() + m_offset),
+                    len);
+                m_offset += len;
+            }
+            return true;
+        }
 
         [[nodiscard]] bool ReadString(
             std::string& outStr,

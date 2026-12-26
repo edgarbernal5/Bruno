@@ -54,13 +54,13 @@ namespace Bruno
 		}
 
 		// Si ya estás usando el flujo con CookedCache en AssetImporterContext:
-		 context.StoreCookedPayload(
-		     metadata.Handle,
-		     AssetType::Scene,
-		     AssetCookVersions::Scene,
-		     metadata.SourceHash,
-		     /*preferCompression=*/true,
-		     *payload);
+		context.StoreCookedPayload(
+			metadata.Handle,
+			AssetType::Scene,
+			AssetCookVersions::Scene,
+			metadata.SourceHash,
+			/*preferCompression=*/true,
+			*payload);
 
 		return payload;
 	}

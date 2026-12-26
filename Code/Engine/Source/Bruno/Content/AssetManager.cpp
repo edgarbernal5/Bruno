@@ -9,8 +9,7 @@ namespace Bruno
 {
 	BR_RTTI_DEFINITIONS(AbstractAssetManager)
 
-	std::shared_ptr<Scene> AbstractAssetManager::LoadScene(AssetHandle sceneHandle,
-		std::vector<AssetHandle>* outPipelineShaderHandles)
+	std::shared_ptr<Scene> AbstractAssetManager::LoadScene(const AssetHandle& sceneHandle, std::vector<AssetHandle>* outPipelineShaderHandles)
 	{
 		if (sceneHandle == 0)
 		{
@@ -37,7 +36,7 @@ namespace Bruno
 		return InstantiateSceneFromBytes(sceneHandle, *payload, outPipelineShaderHandles);
 	}
 
-	void AbstractAssetManager::CacheScenePayload(AssetHandle handle, ScenePayloadPtr payload)
+	void AbstractAssetManager::CacheScenePayload(const AssetHandle& handle, ScenePayloadPtr payload)
 	{
 		if (handle == 0 || !payload || payload->empty())
 		{
@@ -49,7 +48,7 @@ namespace Bruno
 		m_scenePayloadCache.insert_or_assign(handle, std::move(payload));
 	}
 
-	void AbstractAssetManager::UnloadScenePayload(AssetHandle handle)
+	void AbstractAssetManager::UnloadScenePayload(const AssetHandle& handle)
 	{
 		if (handle == 0)
 		{
@@ -66,7 +65,7 @@ namespace Bruno
 		m_scenePayloadCache.clear();
 	}
 
-	bool AbstractAssetManager::HasCachedScenePayload(AssetHandle handle) const
+	bool AbstractAssetManager::HasCachedScenePayload(const AssetHandle& handle) const
 	{
 		if (handle == 0)
 		{
@@ -74,10 +73,10 @@ namespace Bruno
 		}
 
 		std::lock_guard<std::mutex> lock(m_cacheMutex);
-		return m_scenePayloadCache.find(handle) != m_scenePayloadCache.end();
+		return m_scenePayloadCache.contains(handle);
 	}
 
-	bool AbstractAssetManager::IsMemoryAsset(const AssetHandle& handle)
+	bool AbstractAssetManager::IsMemoryAsset(const AssetHandle& handle) const
 	{
 		std::shared_lock<std::shared_mutex> lock(m_assetMutex);
 		return IsMemoryAssetUnlocked(handle);
@@ -119,7 +118,7 @@ namespace Bruno
 
 	bool AbstractAssetManager::IsMemoryAssetUnlocked(const AssetHandle& handle) const
 	{
-		return m_memoryAssets.find(handle) != m_memoryAssets.end();
+		return m_memoryAssets.contains(handle);
 	}
 
 	std::shared_ptr<Scene> AbstractAssetManager::InstantiateSceneFromBytes(AssetHandle sceneHandle,
@@ -134,9 +133,7 @@ namespace Bruno
 		BinaryReader reader(sceneBytes);
 		if (!reader.ValidateHeader(kScenePayloadMagic, kScenePayloadVersion))
 		{
-			BR_CORE_ERROR(
-				"InstantiateSceneFromBytes: Cabecera SCN1 inválida o versión incompatible (handle {}).",
-				static_cast<uint64_t>(sceneHandle));
+			BR_CORE_ERROR("InstantiateSceneFromBytes: Cabecera SCN1 inválida o versión incompatible (handle {}).", static_cast<uint64_t>(sceneHandle));
 			return nullptr;
 		}
 

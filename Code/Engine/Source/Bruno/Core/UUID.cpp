@@ -12,14 +12,4 @@ namespace Bruno
 		: m_uuid(g_UniformDistribution(g_mtEng))
 	{
 	}
-
-	UUID::UUID(uint64_t uuid)
-		: m_uuid(uuid)
-	{
-	}
-
-	UUID::UUID(const UUID& other)
-		: m_uuid(other.m_uuid)
-	{
-	}
 }

@@ -55,23 +55,23 @@ namespace Bruno
 		}
 		
 		// --- Ruta específica para Escenas (siempre devuelve una instancia nueva) ---
-		std::shared_ptr<Scene> LoadScene(AssetHandle sceneHandle, std::vector<AssetHandle>* outPipelineShaderHandles = nullptr);
+		std::shared_ptr<Scene> LoadScene(const AssetHandle& sceneHandle, std::vector<AssetHandle>* outPipelineShaderHandles = nullptr);
 		
 		// Gestión explícita de snapshots SCN1 inmutables (Editor Save/Load, PIE, Hot-Reload, Runtime cleanup)
-		void CacheScenePayload(AssetHandle handle, ScenePayloadPtr payload);
-		void UnloadScenePayload(AssetHandle handle);
+		void CacheScenePayload(const AssetHandle& handle, ScenePayloadPtr payload);
+		void UnloadScenePayload(const AssetHandle& handle);
 		void ClearScenePayloadCache();
-		[[nodiscard]] bool HasCachedScenePayload(AssetHandle handle) const;
+		[[nodiscard]] bool HasCachedScenePayload(const AssetHandle& handle) const;
 		
 		virtual void GarbageCollect(size_t maxToFree = 16) = 0;
 		
-		[[nodiscard]] bool IsMemoryAsset(const AssetHandle& handle);
+		[[nodiscard]] bool IsMemoryAsset(const AssetHandle& handle) const;
 		virtual void RequestAssetAsync(const AssetHandle& assetHandle, std::function<void(std::shared_ptr<Asset>)> onLoadedCallback) = 0;
 		virtual void UnloadAsset(const AssetHandle& assetHandle) = 0;
 
 	protected:
 		// Único hook virtual puro específico de escenas
-		virtual ScenePayloadPtr LoadScenePayloadFromStorage(AssetHandle handle) = 0;
+		virtual ScenePayloadPtr LoadScenePayloadFromStorage(const AssetHandle& handle) = 0;
 		
 		// Hooks opcionales de batching GPU y post-deserialización (Runtime los sobreescribe)
 		virtual void BeginLoadBatch() {}
@@ -79,7 +79,7 @@ namespace Bruno
 		virtual void OnSceneInstantiated(Scene& scene);
 		
 		// Permite validar tipo sin acoplar la base a AssetRegistry o PakEntry
-		virtual AssetType GetAssetType(AssetHandle handle) const
+		virtual AssetType GetAssetType(const AssetHandle& handle) const
 		{
 			(void)handle;
 			return AssetType::None;

@@ -27,7 +27,7 @@ namespace Bruno
 		
 		[[nodiscard]]std::wstring GetAbsolutePath(const std::wstring& path) const;
 
-		const AssetMetadata& GetMetadata(const AssetHandle& handle);
+		const AssetMetadata& GetMetadata(const AssetHandle& handle) const;
 		const AssetMetadata& GetMetadata(const std::wstring& filename);
 		AssetHandle ImportAsset(const std::wstring& filename);
 		
@@ -37,7 +37,7 @@ namespace Bruno
 			std::span<const AssetHandle> pipelineShaderHandles,
 			const std::filesystem::path& outputPakPath);
 		
-		void RegisterSubAssetInstance(AssetHandle parentHandle, std::string_view subAssetKey, const std::shared_ptr<Asset>& asset);
+		void RegisterSubAssetInstance(const AssetHandle& parentHandle, std::string_view subAssetKey, const std::shared_ptr<Asset>& asset);
 		
 		void UpdateSourceHash(const AssetHandle& assetHandle, uint64_t sourceHash);
 		
@@ -64,8 +64,8 @@ namespace Bruno
 		[[nodiscard]] const CookedCache& GetCookedCache() const noexcept { return m_cookedCache; }
 		[[nodiscard]] AssetRegistry& GetRegistry() noexcept { return m_registry; }
 	protected:
-		ScenePayloadPtr LoadScenePayloadFromStorage(AssetHandle handle) override;
-		AssetType GetAssetType(AssetHandle handle) const override;
+		ScenePayloadPtr LoadScenePayloadFromStorage(const AssetHandle& handle) override;
+		AssetType GetAssetType(const AssetHandle& handle) const override;
 		
 	private:
 		uint64_t ResolveCurrentSourceHash(AssetMetadata& meta);

@@ -242,7 +242,7 @@ namespace Bruno
 		auto entities = m_scene->GetAllEntitiesWith<IdComponent, TransformComponent, BoundingBoxComponent>();
     
 		float closestDistance = (std::numeric_limits<float>::max)();
-		UUID closestId = 0;
+		UUID closestId = UUID::None;
 		Entity closestEntity{};
 		
 		// Nota: en EnTT es mejor iterar 'ent' por valor, no por referencia (auto&), ya que es solo un entero.

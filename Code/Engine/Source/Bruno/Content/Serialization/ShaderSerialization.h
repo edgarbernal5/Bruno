@@ -65,8 +65,8 @@ namespace Bruno
         uint32_t Flags       = 0u;
         uint64_t CompileHash = 0u;
         std::string_view EntryPoint;
-        std::string_view Profile;
-        std::string_view SourcePath;
+        std::wstring_view Profile;
+        std::wstring_view SourcePath;
         std::span<const uint8_t> Bytecode;
     };
 

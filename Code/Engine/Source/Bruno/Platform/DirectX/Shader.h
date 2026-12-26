@@ -2,19 +2,13 @@
 
 #include "D3DHelpers.h"
 #include <dxcapi.h>
+
+#include "ShaderTypes.h"
 #include "Bruno/Content/Asset.h"
 #include "Bruno/Renderer/ShaderCompileDesc.h"
 
 namespace Bruno
 {
-    enum class ShaderStage : uint8_t
-    {
-        Unknown,
-        Vertex,
-        Pixel,
-        Compute
-    };
-    
     class ShaderProgram 
     {
     public:

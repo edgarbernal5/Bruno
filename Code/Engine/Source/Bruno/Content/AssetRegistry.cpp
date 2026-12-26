@@ -395,7 +395,7 @@ namespace Bruno
         const std::wstring key = NormalizePathKey(relativePath);
         if (key.empty() || type == AssetType::None)
         {
-            return 0;
+            return UUID::None;
         }
 
         std::unique_lock<std::shared_mutex> lock(m_mutex);
@@ -443,7 +443,7 @@ namespace Bruno
     {
         if (contentHash == 0 || type == AssetType::None)
         {
-            return 0;
+            return UUID::None;
         }
 
         const std::wstring newKey = NormalizePathKey(newRelativePath);
@@ -453,7 +453,7 @@ namespace Bruno
             return m_pathToHandle[newKey];
         }
 
-        AssetHandle uniqueCandidate = 0;
+        AssetHandle uniqueCandidate = UUID::None;
         for (const auto& [handle, meta] : m_assetTable)
         {
             if (meta.IsMissing &&
@@ -465,7 +465,7 @@ namespace Bruno
                 if (uniqueCandidate != 0)
                 {
                     // Ambiguo (dos archivos idénticos desaparecidos); no adivinar
-                    return 0;
+                    return UUID::None;
                 }
                 uniqueCandidate = handle;
             }
@@ -473,7 +473,7 @@ namespace Bruno
 
         if (uniqueCandidate == 0)
         {
-            return 0;
+            return UUID::None;
         }
 
         AssetMetadata& meta = m_assetTable[uniqueCandidate];
@@ -493,7 +493,7 @@ namespace Bruno
         {
             if (meta.IsMissing && meta.EntryKind == AssetEntryKind::DiskAsset)
             {
-                BR_CORE_WARN("AssetRegistry: Asset faltante en disco '{}' (Handle={}).",WideToUtf8(meta.Filename), static_cast<uint64_t>(handle));
+                BR_CORE_WARN("AssetRegistry: Asset faltante en disco '{}' (Handle={}).", WideToUtf8(meta.Filename), static_cast<uint64_t>(handle));
 
                 if (auto childrenIt = m_parentToChildren.find(static_cast<uint64_t>(handle));
                     childrenIt != m_parentToChildren.end())
@@ -519,7 +519,7 @@ namespace Bruno
     {
         if (parentHandle == 0 || type == AssetType::None)
         {
-            return 0;
+            return UUID::None;
         }
 
         const std::string normalizedKey = NormalizeSubAssetKey(subAssetKey);
@@ -580,7 +580,7 @@ namespace Bruno
             return it->second;
         }
         
-        return 0;
+        return UUID::None;
     }
 
     bool AssetRegistry::TryGetMetadata(AssetHandle handle, AssetMetadata& outMetadata) const
@@ -683,7 +683,7 @@ namespace Bruno
 
     AssetHandle AssetRegistry::GenerateUniqueHandleLocked() const
     {
-        AssetHandle handle = 0;
+        AssetHandle handle = UUID::None;
         do
         {
             handle = AssetHandle{}; // Asume tu generador UUID/random de 64-bit

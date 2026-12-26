@@ -56,11 +56,11 @@ namespace Bruno
 
 	uint64_t GetCurrentOSThreadId() noexcept
 	{
-	#if defined(BR_PLATFORM_WINDOWS)
+#if defined(BR_PLATFORM_WINDOWS)
 		return static_cast<uint64_t>(::GetCurrentThreadId());
-	#else
+#else
 		return static_cast<uint64_t>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
-	#endif
+#endif
 	}
 
 	void FormatLogRecord(
@@ -344,7 +344,9 @@ namespace Bruno
 	void Logger::AddSink(std::unique_ptr<ISink> sink)
 	{
 		if (!sink)
+		{
 			return;
+		}
 
 		std::lock_guard lock(m_impl->SinksMutex);
 		m_impl->Sinks.push_back(std::move(sink));
@@ -374,7 +376,9 @@ namespace Bruno
 		bool bypassFilter)
 	{
 		if (!bypassFilter && !ShouldLog(level))
+		{
 			return;
+		}
 
 		thread_local std::string scratch;
 		scratch.clear();
@@ -392,7 +396,9 @@ namespace Bruno
 
 		// Garantiza volcado a disco/consola en errores y fatales antes de un crash o break
 		if (level >= LogLevel::Error)
+		{
 			Flush();
+		}
 	}
 
 	void Logger::Flush()

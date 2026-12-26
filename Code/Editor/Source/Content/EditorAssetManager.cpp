@@ -233,8 +233,6 @@ namespace Bruno
 		}
 	}
 
-	AssetMetadata EditorAssetManager::g_nullMetadata;
-	
 	EditorAssetManager::EditorAssetManager(const std::wstring& projectPath) :
 		m_projectPath(projectPath),
 		m_registry(ResolveProjectRoot(projectPath) / L"AssetRegistry.breg"),
@@ -259,7 +257,7 @@ namespace Bruno
 		// 5. Si la importación registró nuevos SubAssets (materiales de modelos), persistirlos
 		m_registry.SaveToDisk();
 	}
-
+	
 	std::shared_ptr<Asset> EditorAssetManager::GetAssetRaw(const AssetHandle& assetHandle)
 	{
 		if (assetHandle == 0)
@@ -341,7 +339,7 @@ namespace Bruno
 		return absolutePath.wstring();
 	}
 
-	const AssetMetadata& EditorAssetManager::GetMetadata(const AssetHandle& handle)
+	const AssetMetadata& EditorAssetManager::GetMetadata(const AssetHandle& handle) const
 	{
 		return m_registry.GetMetadata(handle);
 	}
@@ -356,25 +354,25 @@ namespace Bruno
 		const std::filesystem::path fullPath(filename);
 		if (ShouldSkipFile(fullPath))
 		{
-			return 0;
+			return UUID::None;
 		}
 		
 		std::error_code ec;
 		if (!std::filesystem::is_regular_file(fullPath, ec) || ec)
 		{
-			return 0;
+			return UUID::None;
 		}
 		
 		std::filesystem::path relativePath = std::filesystem::relative(filename, m_projectPath).lexically_normal();
 		if (ec || relativePath.empty() || IsPathEscapingRoot(relativePath))
 		{
-			return 0;
+			return UUID::None;
 		}
 		
 		const AssetType assetType = m_importerManager.GetAssetTypeByExtension(relativePath.extension().wstring());
 		if (assetType == AssetType::None)
 		{
-			return 0;
+			return UUID::None;
 		}
 
 		const uint64_t fileSize = std::filesystem::file_size(fullPath);
@@ -403,8 +401,7 @@ namespace Bruno
 		return newHandle;
 	}
 
-	bool EditorAssetManager::ExportSceneToPak(const Scene& activeScene, AssetHandle sceneHandle,
-		std::span<const AssetHandle> pipelineShaderHandles, const std::filesystem::path& outputPakPath)
+	bool EditorAssetManager::ExportSceneToPak(const Scene& activeScene, AssetHandle sceneHandle, std::span<const AssetHandle> pipelineShaderHandles, const std::filesystem::path& outputPakPath)
 	{
 		const AssetHandle resolvedSceneHandle = (sceneHandle != 0) ? sceneHandle : activeScene.GetHandle();
 		if (resolvedSceneHandle == 0)
@@ -448,7 +445,7 @@ namespace Bruno
 
 		struct BakedAssetEntry
 		{
-			AssetHandle Handle = 0;
+			AssetHandle Handle = UUID::None;
 			AssetType Type = AssetType::None;
 		};
 
@@ -474,19 +471,14 @@ namespace Bruno
 			scratchPayload.clear();
 			if (!EnsureCookedPayload(currentHandle, meta, cookedHeader, scratchPayload))
 			{
-				BR_CORE_ERROR(
-					"ExportSceneToPak: No se pudo obtener/cocinar payload para asset {} (tipo {}).",
-					static_cast<uint64_t>(currentHandle),
-					static_cast<uint32_t>(meta.Type));
+				BR_CORE_ERROR("ExportSceneToPak: No se pudo obtener/cocinar payload para asset {} (tipo {}).", static_cast<uint64_t>(currentHandle), static_cast<uint32_t>(meta.Type));
 				return false;
 			}
 
 			childDeps.clear();
 			if (!ExtractDependenciesFromCookedPayload(meta.Type, scratchPayload, childDeps))
 			{
-				BR_CORE_ERROR(
-					"ExportSceneToPak: Error extrayendo dependencias de asset {}.",
-					static_cast<uint64_t>(currentHandle));
+				BR_CORE_ERROR("ExportSceneToPak: Error extrayendo dependencias de asset {}.", static_cast<uint64_t>(currentHandle));
 				return false;
 			}
 
@@ -500,10 +492,10 @@ namespace Bruno
 
 		// Orden determinístico para builds reproducibles y diffs consistentes
 		std::sort(entriesToPack.begin(), entriesToPack.end(),
-			[](const BakedAssetEntry& a, const BakedAssetEntry& b)
-			{
-				return static_cast<uint64_t>(a.Handle) < static_cast<uint64_t>(b.Handle);
-			});
+		          [](const BakedAssetEntry& a, const BakedAssetEntry& b)
+		          {
+			          return static_cast<uint64_t>(a.Handle) < static_cast<uint64_t>(b.Handle);
+		          });
 
 		// 3. Escribir .pak de forma streaming (pico de RAM = 1 payload a la vez)
 		if (outputPakPath.has_parent_path())
@@ -533,8 +525,7 @@ namespace Bruno
 
 			if (!writer.AppendItem(sceneItem))
 			{
-				BR_CORE_ERROR("ExportSceneToPak: Falló escritura de escena {} en .pak.",
-					static_cast<uint64_t>(resolvedSceneHandle));
+				BR_CORE_ERROR("ExportSceneToPak: Falló escritura de escena {} en .pak.", static_cast<uint64_t>(resolvedSceneHandle));
 				return false;
 			}
 		}
@@ -577,7 +568,7 @@ namespace Bruno
 		return true;
 	}
 
-	void EditorAssetManager::RegisterSubAssetInstance(AssetHandle parentHandle, std::string_view subAssetKey, const std::shared_ptr<Asset>& asset)
+	void EditorAssetManager::RegisterSubAssetInstance(const AssetHandle& parentHandle, std::string_view subAssetKey, const std::shared_ptr<Asset>& asset)
 	{
 		if (!asset || parentHandle == 0)
 		{
@@ -695,7 +686,7 @@ namespace Bruno
 					*payloadPtr))
 				{
 					BR_CORE_WARN("LoadSceneFromDisk: No se pudo actualizar CookedCache para escena {}.",
-						static_cast<uint64_t>(sceneHandle));
+					             static_cast<uint64_t>(sceneHandle));
 				}
 			}
 
@@ -807,7 +798,7 @@ namespace Bruno
 			sceneBytes))
 		{
 			BR_CORE_WARN("SaveSceneToDisk: Escena guardada en disco, pero falló CookedCache para handle {}.",
-				static_cast<uint64_t>(sceneHandle));
+			             static_cast<uint64_t>(sceneHandle));
 		}
 
 		m_registry.SaveToDisk();
@@ -1074,7 +1065,7 @@ namespace Bruno
 		return std::filesystem::path(result.generic_wstring());
 	}
 
-	ScenePayloadPtr EditorAssetManager::LoadScenePayloadFromStorage(AssetHandle handle)
+	ScenePayloadPtr EditorAssetManager::LoadScenePayloadFromStorage(const AssetHandle& handle)
 	{
 		AssetMetadata meta{};
 		if (!m_registry.TryGetMetadata(handle, meta) ||
@@ -1088,9 +1079,7 @@ namespace Bruno
 		const uint64_t currentSourceHash = ResolveCurrentSourceHash(meta);
 		if (currentSourceHash == 0)
 		{
-			BR_CORE_ERROR(
-				"EditorAssetManager::LoadScenePayloadFromStorage: No se pudo leer el archivo fuente para escena {}.",
-				static_cast<uint64_t>(handle));
+			BR_CORE_ERROR("EditorAssetManager::LoadScenePayloadFromStorage: No se pudo leer el archivo fuente para escena {}.", static_cast<uint64_t>(handle));
 			return nullptr;
 		}
 
@@ -1109,9 +1098,7 @@ namespace Bruno
 					return cachedBytes;
 				}
 
-				BR_CORE_WARN(
-					"EditorAssetManager: Payload .bcook corrupto para escena {}; se re-importará desde Assets/.",
-					static_cast<uint64_t>(handle));
+				BR_CORE_WARN("EditorAssetManager: Payload .bcook corrupto para escena {}; se re-importará desde Assets/.", static_cast<uint64_t>(handle));
 			}
 		}
 
@@ -1126,9 +1113,7 @@ namespace Bruno
 		BinaryReader importedReader(*importedPayload);
 		if (!importedReader.ValidateHeader(kScenePayloadMagic, kScenePayloadVersion))
 		{
-			BR_CORE_ERROR(
-				"EditorAssetManager: Payload importado inválido para escena {}.",
-				static_cast<uint64_t>(handle));
+			BR_CORE_ERROR("EditorAssetManager: Payload importado inválido para escena {}.", static_cast<uint64_t>(handle));
 			return nullptr;
 		}
 
@@ -1146,7 +1131,7 @@ namespace Bruno
 		return importedPayload;
 	}
 
-	AssetType EditorAssetManager::GetAssetType(AssetHandle handle) const
+	AssetType EditorAssetManager::GetAssetType(const AssetHandle& handle) const
 	{
 		AssetMetadata meta{};
 		return m_registry.TryGetMetadata(handle, meta) ? meta.Type : AssetType::None;
@@ -1216,7 +1201,7 @@ namespace Bruno
 	}
 
 	bool EditorAssetManager::EnsureCookedPayload(AssetHandle handle, AssetMetadata& meta, CookedEntryHeader& outHeader,
-		std::vector<uint8_t>& outPayload)
+	                                             std::vector<uint8_t>& outPayload)
 	{
 		outPayload.clear();
 
@@ -1312,16 +1297,35 @@ namespace Bruno
 
 	void EditorAssetManager::ProcessDirectory(const std::wstring& directoryPath)
 	{
-		for (const auto& entry : std::filesystem::directory_iterator(directoryPath))
+		std::error_code ec;
+		const auto opts = std::filesystem::directory_options::skip_permission_denied;
+
+		for (std::filesystem::recursive_directory_iterator it(directoryPath, opts, ec), end;
+			 it != end;
+			 it.increment(ec))
 		{
-			if (entry.is_directory())
+			if (ec)
 			{
-				ProcessDirectory(entry.path());
+				ec.clear();
+				continue;
 			}
-			else
+
+			const auto& entry = *it;
+			if (entry.is_directory(ec))
+			{
+				if (ShouldSkipDirectory(entry.path()))
+				{
+					it.disable_recursion_pending();
+				}
+				continue;
+			}
+
+			if (entry.is_regular_file(ec))
 			{
 				ImportAsset(entry.path());
 			}
 		}
 	}
+
+	AssetMetadata EditorAssetManager::g_nullMetadata;
 }

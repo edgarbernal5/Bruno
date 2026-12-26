@@ -1,14 +1,17 @@
 ﻿#pragma once
 
-#include "EnumTypes.h"
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <vector>
-#include <cstdint>
 
+#include "PakFormat.h"
 
 namespace Bruno
 {
+    class IPakCompressor;
+
     struct PakBakeItem
     {
         uint64_t Handle = 0;
@@ -21,18 +24,21 @@ namespace Bruno
     class PakWriter
     {
     public:
-        explicit PakWriter(const std::filesystem::path& outputPath);
+        explicit PakWriter(
+            const std::filesystem::path& outputPath,
+            std::shared_ptr<IPakCompressor> compressor = nullptr);
         ~PakWriter();
 
         PakWriter(const PakWriter&) = delete;
         PakWriter& operator=(const PakWriter&) = delete;
 
         bool Begin();
-        bool AppendItem(const PakBakeItem& item, int zlibLevel = 6);
+        bool AppendItem(const PakBakeItem& item);
         bool Finalize();
 
     private:
         std::filesystem::path m_outputPath;
+        std::shared_ptr<IPakCompressor> m_compressor;
         std::ofstream m_stream;
         std::vector<PakEntry> m_entries;
         uint64_t m_cursorOffset = 0;

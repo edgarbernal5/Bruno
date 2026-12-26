@@ -195,7 +195,7 @@ namespace Bruno
 					"Handle", 
 					[entity]() -> std::wstring
 					{
-						auto handleToStr = std::to_wstring(entity.GetComponent<ModelComponent>().ModelHandle);
+						auto handleToStr = std::to_wstring(entity.GetComponent<ModelComponent>().ModelHandle.Value());
 						return handleToStr;
 					}, nullptr).SetReadOnly(true);
 
@@ -231,7 +231,7 @@ namespace Bruno
 						},
 						[entity, index, &assetManager](const std::wstring& typedPath) mutable
 						{
-							UUID newHandle = 0; //assetManager.LoadOrCreateAsset(typedPath);
+							UUID newHandle = UUID::None; //assetManager.LoadOrCreateAsset(typedPath);
 							entity.Patch<ModelComponent>([newHandle, index](auto& comp)
 							{
 								comp.Materials->SetMaterial(index, newHandle);
@@ -246,7 +246,7 @@ namespace Bruno
 								std::cout << "Clear Material " << index << std::endl;
 								entity.Patch<ModelComponent>([index](auto& comp)
 								{
-									comp.Materials->SetMaterial(index, 0);
+									comp.Materials->SetMaterial(index, UUID::None);
 								});
 							});
 							menuContext.Append("Select asset...", [entity, materialAssetHandle](Berta::MenuItem ip)

@@ -41,9 +41,9 @@ namespace Bruno
         std::string_view Name;
         MaterialPayloadFlags Flags = MaterialPayloadFlags::None;
 
-        AssetHandle AlbedoMap = 0;
-        AssetHandle NormalMap = 0;
-        AssetHandle MetallicRoughnessMap = 0;
+        AssetHandle AlbedoMap = UUID::None;
+        AssetHandle NormalMap = UUID::None;
+        AssetHandle MetallicRoughnessMap = UUID::None;
 
         Math::Vector4 AlbedoTint = { 1.0f, 1.0f, 1.0f, 1.0f };
         float MetallicFactor = 0.0f;
@@ -56,9 +56,9 @@ namespace Bruno
         std::string Name;
         MaterialPayloadFlags Flags = MaterialPayloadFlags::None;
 
-        AssetHandle AlbedoMap = 0;
-        AssetHandle NormalMap = 0;
-        AssetHandle MetallicRoughnessMap = 0;
+        AssetHandle AlbedoMap = UUID::None;
+        AssetHandle NormalMap = UUID::None;
+        AssetHandle MetallicRoughnessMap = UUID::None;
 
         Math::Vector4 AlbedoTint = { 1.0f, 1.0f, 1.0f, 1.0f };
         float MetallicFactor = 0.0f;

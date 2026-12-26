@@ -7,6 +7,8 @@
 #include <limits>
 #include <utility>
 
+#include "Bruno/Core/StringHelpers.h"
+
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -531,8 +533,8 @@ namespace Bruno
             prog.CompileHash = compileHash;
 
             if (!reader.ReadStringView(prog.EntryPoint, kMaxShaderEntryPointLength) ||
-                !reader.ReadStringView(prog.Profile, kMaxShaderProfileLength) ||
-                !reader.ReadStringView(prog.SourcePath, kMaxShaderSourcePathLength))
+                !reader.ReadWStringView(prog.Profile, kMaxShaderProfileLength) ||
+                !reader.ReadWStringView(prog.SourcePath, kMaxShaderSourcePathLength))
             {
                 return false;
             }
@@ -596,11 +598,13 @@ namespace Bruno
             prog.CompileHash = pv.CompileHash;
             prog.EntryPoint.assign(pv.EntryPoint);
 
-            if (!Utf8ToWide(pv.Profile, prog.Profile) ||
+            prog.Profile = std::wstring(pv.Profile);
+            prog.SourcePath = std::wstring(pv.SourcePath);
+            /*if (!Utf8ToWide(pv.Profile, prog.Profile) ||
                 !Utf8ToWide(pv.SourcePath, prog.SourcePath))
             {
                 return false;
-            }
+            }*/
 
             prog.Bytecode.assign(pv.Bytecode.begin(), pv.Bytecode.end());
             result.Programs.push_back(std::move(prog));

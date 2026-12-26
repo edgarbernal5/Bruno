@@ -35,7 +35,7 @@ namespace Bruno
 	{
 		if (!asset)
 		{
-			return 0;
+			return UUID::None;
 		}
 
 		m_assetManager.RegisterSubAssetInstance(m_currentAssetHandle, subAssetKey, asset);

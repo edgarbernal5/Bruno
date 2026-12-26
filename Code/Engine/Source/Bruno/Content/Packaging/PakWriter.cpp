@@ -1,13 +1,14 @@
 ﻿#include "brpch.h"
 #include "PakWriter.h"
 
+#include "IPakCompressor.h"
 #include "PakBase.h"
-#include "ZlibAPI.h"
 
 namespace Bruno
 {
-    PakWriter::PakWriter(const std::filesystem::path& outputPath)
-        : m_outputPath(outputPath)
+    PakWriter::PakWriter(const std::filesystem::path& outputPath, std::shared_ptr<IPakCompressor> compressor) : 
+        m_outputPath(outputPath),
+        m_compressor(std::move(compressor))
     {
     }
 
@@ -21,7 +22,16 @@ namespace Bruno
 
     bool PakWriter::Begin()
     {
-        std::filesystem::create_directories(m_outputPath.parent_path());
+        if (m_outputPath.has_parent_path())
+        {
+            std::error_code ec;
+            std::filesystem::create_directories(m_outputPath.parent_path(), ec);
+            if (ec)
+            {
+                return false;
+            }
+        }
+
         m_stream.open(m_outputPath, std::ios::binary | std::ios::trunc);
         if (!m_stream.is_open())
         {
@@ -43,13 +53,13 @@ namespace Bruno
         return true;
     }
 
-    bool PakWriter::AppendItem(const PakBakeItem& item, int zlibLevel)
+    bool PakWriter::AppendItem(const PakBakeItem& item)
     {
         if (!m_isOpen)
         {
             return false;
         }
-        
+
         // Alinear inicio de bloque a 16 bytes
         const uint64_t alignedOffset = AlignUp(m_cursorOffset, 16);
         if (alignedOffset > m_cursorOffset)
@@ -67,19 +77,22 @@ namespace Bruno
         const uint32_t crc = ComputeCRC32(item.RawPayload.data(), item.RawPayload.size());
         const uint64_t uncompressedSize = static_cast<uint64_t>(item.RawPayload.size());
 
-        PakCompressionType chosenCompression = PakCompressionType::None;
+        PakCompression chosenCompression = PakCompression::None;
         const uint8_t* writePtr = item.RawPayload.data();
         size_t writeSize = item.RawPayload.size();
 
         std::vector<uint8_t> compressedBuf;
-        if (item.PreferCompression && writeSize > 0)
+        if (item.PreferCompression &&
+            m_compressor &&
+            m_compressor->GetCodec() != PakCompression::None &&
+            writeSize > 0)
         {
-            if (CompressZlib(item.RawPayload.data(), item.RawPayload.size(), zlibLevel, compressedBuf))
+            if (m_compressor->Compress(item.RawPayload, compressedBuf))
             {
-                // Solo usar zlib si ahorra al menos un 5% de espacio
+                // Solo usar compresión si ahorra al menos un 5% de espacio
                 if (compressedBuf.size() < (item.RawPayload.size() * 95) / 100)
                 {
-                    chosenCompression = PakCompressionType::Zlib;
+                    chosenCompression = m_compressor->GetCodec();
                     writePtr = compressedBuf.data();
                     writeSize = compressedBuf.size();
                 }
@@ -116,7 +129,7 @@ namespace Bruno
         {
             return true;
         }
-        
+
         // Alinear tabla de entradas a 16 bytes tras el último bloque
         const uint64_t tableOffset = AlignUp(m_cursorOffset, 16);
         if (tableOffset > m_cursorOffset)
