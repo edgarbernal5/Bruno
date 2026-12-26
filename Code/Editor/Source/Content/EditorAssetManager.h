@@ -27,7 +27,7 @@ namespace Bruno
 		explicit EditorAssetManager(const std::wstring& projectPath, bool allowEngineWrites = false);
 		explicit EditorAssetManager(const EnginePaths& paths, bool allowEngineWrites = false);
 		
-		[[nodiscard]]std::wstring GetAbsolutePath(const std::wstring& path) const;
+		[[nodiscard]] std::wstring GetAbsolutePath(const std::wstring& path) const;
 		
 		// Consultas VFS / Engine Mount
 		[[nodiscard]] const EnginePaths& GetPaths() const noexcept { return m_paths; }
