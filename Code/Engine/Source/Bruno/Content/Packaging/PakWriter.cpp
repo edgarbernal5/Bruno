@@ -77,14 +77,14 @@ namespace Bruno
         const uint32_t crc = ComputeCRC32(item.RawPayload.data(), item.RawPayload.size());
         const uint64_t uncompressedSize = static_cast<uint64_t>(item.RawPayload.size());
 
-        PakCompression chosenCompression = PakCompression::None;
+        PakCompressionType chosenCompression = PakCompressionType::None;
         const uint8_t* writePtr = item.RawPayload.data();
         size_t writeSize = item.RawPayload.size();
 
         std::vector<uint8_t> compressedBuf;
         if (item.PreferCompression &&
             m_compressor &&
-            m_compressor->GetCodec() != PakCompression::None &&
+            m_compressor->GetCodec() != PakCompressionType::None &&
             writeSize > 0)
         {
             if (m_compressor->Compress(item.RawPayload, compressedBuf))

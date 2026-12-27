@@ -194,9 +194,7 @@ namespace Bruno
                 std::vector<uint8_t> payload;
                 if (!readerCopy->ReadEntryPayload(entry, payload))
                 {
-                    BR_CORE_ERROR(
-                        "RuntimeAssetManager::RegisterShadersFromPak: Falló lectura SHD1 (handle {}).",
-                        static_cast<uint64_t>(entry.Handle));
+                    BR_CORE_ERROR("RuntimeAssetManager::RegisterShadersFromPak: Falló lectura SHD1 (handle {}).", static_cast<uint64_t>(entry.Handle));
                     continue;
                 }
 
@@ -664,6 +662,92 @@ namespace Bruno
 
         std::shared_ptr<Asset> loaded = LoadAndDeserializeEntry(readerCopy, entryCopy);
         return CompletePendingLoad(assetHandle, std::move(loaded), loadEpoch, promise);
+    }
+
+    std::shared_ptr<Asset> RuntimeAssetManager::LoadAndDeserializeEntry(const std::shared_ptr<const PakReader>& reader, const PakEntryInfo& entry)
+    {
+        if (!reader)
+        {
+            return nullptr;
+        }
+
+        try
+        {
+            std::vector<uint8_t> payloadBytes;
+            if (!reader->ReadEntryPayload(entry, payloadBytes))
+            {
+                return nullptr;
+            }
+
+            struct LoadBatchScope
+            {
+                RuntimeAssetManager& Manager;
+                explicit LoadBatchScope(RuntimeAssetManager& mgr) : Manager(mgr) { Manager.BeginLoadBatch(); }
+                ~LoadBatchScope() { Manager.EndLoadBatch(); }
+            };
+
+            std::shared_ptr<Asset> asset;
+            {
+                LoadBatchScope batch(*this);
+                asset = DeserializePayload(entry.Type, payloadBytes);
+            }
+
+            if (asset)
+            {
+                asset->SetHandle(entry.Handle);
+            }
+            return asset;
+        }
+        catch (const std::exception& e)
+        {
+            BR_CORE_ERROR(
+                "RuntimeAssetManager: Excepción cargando AssetHandle {}: {}",
+                static_cast<uint64_t>(entry.Handle),
+                e.what());
+            return nullptr;
+        }
+        catch (...)
+        {
+            BR_CORE_ERROR(
+                "RuntimeAssetManager: Excepción desconocida cargando AssetHandle {}.",
+                static_cast<uint64_t>(entry.Handle));
+            return nullptr;
+        }
+    }
+
+    std::shared_ptr<Asset> RuntimeAssetManager::CompletePendingLoad(const AssetHandle& assetHandle, std::shared_ptr<Asset> loadedAsset, uint64_t loadEpoch, const std::shared_ptr<std::promise<std::shared_ptr<Asset>>>& promise)
+    {
+        std::shared_ptr<Asset> finalAsset = std::move(loadedAsset);
+        std::vector<AssetLoadedCallback> callbacks;
+
+        {
+            std::unique_lock<std::shared_mutex> writeLock(m_assetMutex);
+            if (finalAsset && m_mountEpoch == loadEpoch)
+            {
+                auto [it, inserted] = m_loadedAssets.try_emplace(assetHandle, finalAsset);
+                finalAsset = it->second;
+            }
+
+            m_pendingAssets.erase(assetHandle);
+
+            if (auto cbIt = m_pendingCallbacks.find(assetHandle); cbIt != m_pendingCallbacks.end())
+            {
+                callbacks = std::move(cbIt->second);
+                m_pendingCallbacks.erase(cbIt);
+            }
+        }
+
+        // Desbloquear waiters y disparar callbacks siempre FUERA de m_assetMutex
+        promise->set_value(finalAsset);
+        for (const auto& cb : callbacks)
+        {
+            if (cb)
+            {
+                cb(finalAsset);
+            }
+        }
+
+        return finalAsset;
     }
 
     std::shared_ptr<Asset> RuntimeAssetManager::DeserializePayload(AssetType type, const std::vector<uint8_t>& payload)

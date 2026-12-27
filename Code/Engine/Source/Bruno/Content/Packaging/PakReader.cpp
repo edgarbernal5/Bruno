@@ -414,10 +414,10 @@ namespace Bruno
 
             info.Handle = static_cast<AssetHandle>(rawHandle);
             info.Type = static_cast<AssetType>(rawType);
-            info.Compression = static_cast<PakCompression>(rawCodec);
+            info.Compression = static_cast<PakCompressionType>(rawCodec);
             info.Flags = rawFlags;
 
-            if (info.Compression == PakCompression::None)
+            if (info.Compression == PakCompressionType::None)
             {
                 if (info.StoredSize != info.UncompressedSize)
                 {
@@ -544,7 +544,7 @@ namespace Bruno
             return false;
         }
 
-        if (entry.Compression == PakCompression::None)
+        if (entry.Compression == PakCompressionType::None)
         {
             if (entry.StoredSize != entry.UncompressedSize)
             {

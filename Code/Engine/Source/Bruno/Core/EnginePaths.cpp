@@ -83,9 +83,7 @@ namespace Bruno
             return {};
         }
 
-        std::filesystem::path FindEngineContentDir(
-            const std::filesystem::path& exeDir,
-            const std::optional<std::filesystem::path>& engineDirOverride)
+        std::filesystem::path FindEngineContentDir(const std::filesystem::path& exeDir, const std::optional<std::filesystem::path>& engineDirOverride)
         {
             // 1. Flag explícito (--engine-dir=...)
             if (engineDirOverride.has_value())
@@ -144,9 +142,7 @@ namespace Bruno
         }
     }
 
-    EnginePaths EnginePaths::Resolve(
-        const std::filesystem::path& projectPath,
-        const std::optional<std::filesystem::path>& engineDirOverride)
+    EnginePaths EnginePaths::Resolve(const std::filesystem::path& projectPath, const std::optional<std::filesystem::path>& engineDirOverride)
     {
         EnginePaths result{};
         result.ExecutableDir = NormalizeAbsolute(GetExecutableDirectory());
@@ -174,13 +170,11 @@ namespace Bruno
         }
         if (!IsExistingDir(result.ProjectAssetsDir))
         {
-            BR_CORE_ERROR("EnginePaths: No existe la carpeta obligatoria Assets en '{}'.",
-                result.ProjectRoot.string());
+            BR_CORE_ERROR("EnginePaths: No existe la carpeta obligatoria Assets en '{}'.", result.ProjectRoot.string());
         }
         if (!IsExistingDir(result.ProjectLibraryDir))
         {
-            BR_CORE_ERROR("EnginePaths: No existe la carpeta obligatoria Library en '{}'.",
-                result.ProjectRoot.string());
+            BR_CORE_ERROR("EnginePaths: No existe la carpeta obligatoria Library en '{}'.", result.ProjectRoot.string());
         }
 
         return result;

@@ -32,7 +32,7 @@ namespace Bruno
         sizeof(uint64_t) + // PayloadHash
         sizeof(uint32_t);  // VirtualPath length prefix
 
-    enum class PakCompression : uint8_t
+    enum class PakCompressionType : uint8_t
     {
         None = 0,
         LZ4  = 1,
@@ -48,7 +48,7 @@ namespace Bruno
 
     [[nodiscard]] constexpr bool IsKnownPakCompression(uint8_t rawCodec) noexcept
     {
-        return rawCodec <= static_cast<uint8_t>(PakCompression::Zlib);
+        return rawCodec <= static_cast<uint8_t>(PakCompressionType::Zlib);
     }
 
     [[nodiscard]] constexpr uint64_t AlignUpPow2(uint64_t value, uint64_t alignment) noexcept
@@ -98,7 +98,7 @@ namespace Bruno
     struct AssetSerializeOptions
     {
         bool PreferCompression = true;
-        PakCompression Codec   = PakCompression::LZ4;
+        PakCompressionType Codec   = PakCompressionType::LZ4;
     };
 
     // Entrada en memoria del índice O(1) de PakReader
@@ -106,7 +106,7 @@ namespace Bruno
     {
         AssetHandle Handle        = AssetHandle::None;
         AssetType Type            = AssetType::None;
-        PakCompression Compression = PakCompression::None;
+        PakCompressionType Compression = PakCompressionType::None;
         uint8_t Flags             = static_cast<uint8_t>(PakEntryFlags::None);
         uint64_t DataOffset       = 0u; // Siempre múltiplo de BlockAlignment si StoredSize > 0
         uint64_t StoredSize       = 0u;
@@ -122,7 +122,7 @@ namespace Bruno
         uint64_t CompressedSize = 0;                            // Offset 16 (8 B) — bytes almacenados en disco
         uint64_t UncompressedSize = 0;                          // Offset 24 (8 B) — bytes reales (== CompressedSize si None)
         uint32_t AssetTypeId = 0;                               // Offset 32 (4 B) — static_cast<uint32_t>(AssetType)
-        PakCompression Compression = PakCompression::None; // Offset 36 (1 B)
+        PakCompressionType Compression = PakCompressionType::None; // Offset 36 (1 B)
         uint8_t EntryFlags = 0;                                 // Offset 37 (1 B) — máscara de PakEntryFlags
         uint8_t Padding[2] = { 0, 0 };                          // Offset 38 (2 B)
         uint32_t ChecksumCRC32 = 0;                             // Offset 40 (4 B) — 0 si no se valida

@@ -113,6 +113,7 @@
     <ClInclude Include="Source\Bruno\Content\Packaging\PakReader.h" />
     <ClInclude Include="Source\Bruno\Content\Packaging\PakWriter.h" />
     <ClInclude Include="Source\Bruno\Content\Packaging\ZlibAPI.h" />
+    <ClInclude Include="Source\Bruno\Content\Packaging\ZlibPakCompressor.h" />
     <ClInclude Include="Source\Bruno\Content\RuntimeAssetManager.h" />
     <ClInclude Include="Source\Bruno\Content\RuntimeShaderProvider.h" />
     <ClInclude Include="Source\Bruno\Content\Serialization\MaterialSerialization.h" />
@@ -240,6 +241,7 @@
     <ClCompile Include="Source\Bruno\Content\Packaging\PakReader.cpp" />
     <ClCompile Include="Source\Bruno\Content\Packaging\PakWriter.cpp" />
     <ClCompile Include="Source\Bruno\Content\Packaging\ZlibAPI.cpp" />
+    <ClCompile Include="Source\Bruno\Content\Packaging\ZlibPakCompressor.cpp" />
     <ClCompile Include="Source\Bruno\Content\RuntimeAssetManager.cpp" />
     <ClCompile Include="Source\Bruno\Content\RuntimeShaderProvider.cpp" />
     <ClCompile Include="Source\Bruno\Content\Serialization\MaterialSerialization.cpp" />

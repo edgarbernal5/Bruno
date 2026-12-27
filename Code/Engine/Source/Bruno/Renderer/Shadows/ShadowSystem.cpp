@@ -20,16 +20,20 @@ namespace Bruno
         
         auto lightView = m_scene->GetAllEntitiesWith<TransformComponent, DirectionalLightComponent>();
         
+        bool anyLightDir = false;
         Math::Vector3 directionalLightDir;
         for (auto lightEntity : lightView)
         {
 			auto [transformComponent, directionalLight] = lightView.get<TransformComponent, DirectionalLightComponent>(lightEntity);
 
             directionalLightDir = directionalLight.WorldDirection;
-            
+            anyLightDir = true;
             break; // Asumimos un solo Sol
         }
         
+        if (!anyLightDir || directionalLightDir.LengthSquared() <= 0.0001f)
+            return;
+
         CalculateCascadeMatrices(directionalLightDir);
     }
 
